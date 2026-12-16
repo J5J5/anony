@@ -1,0 +1,3469 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#09090b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>AURA — منصة الدردشة الفورية الآمنة</title>
+
+    <!-- Fonts: IBM Plex Sans Arabic & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"IBM Plex Sans Arabic"', 'Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        canvas: '#09090b',
+                        surface: '#111114',
+                        elevated: '#18181b',
+                        borderline: '#27272a',
+                        brand: '#2563eb',
+                        brandHover: '#1d4ed8',
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Supabase JS SDK v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-top: env(safe-area-inset-top, 0px);
+        }
+        html, body {
+            height: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            overscroll-behavior: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        #app-shell {
+            height: 100dvh;
+            padding-top: var(--safe-top);
+            padding-bottom: var(--safe-bottom);
+        }
+        /* Custom slim scrollbars */
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(113, 113, 122, 0.35); border-radius: 99px; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @keyframes msgIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .msg-in { animation: msgIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        @keyframes pulseRing {
+            0% { transform: scale(0.88); opacity: 0.7; }
+            100% { transform: scale(1.45); opacity: 0; }
+        }
+        .pulse-ring { animation: pulseRing 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite; }
+
+        /* Prevent iOS zoom on inputs */
+        input, select, textarea { font-size: 16px !important; }
+        @media (min-width: 768px) {
+            input, select, textarea { font-size: 14px !important; }
+        }
+    </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 dark:bg-canvas dark:text-zinc-100 antialiased selection:bg-blue-600/20">
+
+<div id="app-shell" class="flex flex-col w-full relative">
+
+    <!-- ==================== GLOBAL ANNOUNCEMENT BANNER ==================== -->
+    <div id="global-announcement-bar" class="hidden bg-amber-500/15 border-b border-amber-500/25 text-amber-700 dark:text-amber-300 px-3 py-1.5 text-xs font-medium flex items-center justify-center gap-2 shrink-0 z-40">
+        <span id="global-announcement-icon" class="shrink-0"></span>
+        <span id="global-announcement-text" class="truncate"></span>
+    </div>
+
+    <!-- ==================== PRIVATE FRIEND CHAT INVITE BANNER ==================== -->
+    <div id="private-invite-bar" class="hidden bg-blue-600 text-white px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 shrink-0 z-40">
+        <span id="private-invite-text" class="truncate"></span>
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="acceptPrivateInvite()" class="h-7 px-3 rounded-lg bg-white text-blue-600 font-bold text-[11px]" data-i18n="accept_btn">دخول</button>
+            <button type="button" onclick="dismissPrivateInvite()" class="h-7 px-2.5 rounded-lg bg-blue-700 text-white text-[11px]" data-i18n="decline_btn">تجاهل</button>
+        </div>
+    </div>
+
+    <!-- ==================== TOP HEADER ==================== -->
+    <header class="bg-white/90 dark:bg-surface/90 backdrop-blur-md border-b border-zinc-200 dark:border-borderline px-3 sm:px-5 h-14 flex items-center justify-between shrink-0 z-30">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <button type="button" onclick="handleLogoTap()" class="w-8 h-8 rounded-lg bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 flex items-center justify-center font-bold text-sm tracking-tight shrink-0 select-none">
+                A
+            </button>
+            <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                    <span class="font-bold text-sm sm:text-base tracking-tight leading-none">AURA</span>
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-semibold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        <span id="header-online-count">0</span>
+                        <span data-i18n="online_word">متصل</span>
+                    </span>
+                </div>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5" data-i18n="subtitle">محادثات فورية آمنة ومجهولة</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1">
+            <button type="button" onclick="openFriendsModal()" id="friends-header-btn" class="relative h-9 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-200 bg-zinc-100 dark:bg-elevated hover:bg-blue-600 hover:text-white transition" title="الأصدقاء">
+                <span id="friends-btn-icon"></span>
+                <span class="hidden sm:inline" data-i18n="friends_btn">الأصدقاء</span>
+                <span id="friends-count-badge" class="text-[10px] px-1.5 py-0.2 rounded-full bg-blue-600 text-white font-bold">0</span>
+            </button>
+            <button type="button" onclick="toggleSound()" id="sound-btn" class="w-9 h-9 rounded-lg flex items-center justify-center text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-elevated transition" title="الصوت"></button>
+            <button type="button" onclick="toggleLanguage()" class="h-9 px-2.5 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-borderline hover:bg-zinc-100 dark:hover:bg-elevated transition">
+                <span id="lang-label">EN</span>
+            </button>
+            <button type="button" onclick="toggleTheme()" id="theme-btn" class="w-9 h-9 rounded-lg flex items-center justify-center text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-elevated transition" title="المظهر"></button>
+        </div>
+    </header>
+
+    <!-- ==================== BANNED SCREEN ==================== -->
+    <div id="banned-screen" class="hidden flex-1 flex items-center justify-center p-5">
+        <div class="max-w-sm w-full bg-white dark:bg-surface border border-rose-500/30 rounded-2xl p-6 text-center space-y-3 shadow-sm">
+            <div class="w-12 h-12 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto" id="banned-icon-box"></div>
+            <h2 class="text-lg font-bold text-rose-500" data-i18n="banned_title">تم تقييد الوصول</h2>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed" id="banned-reason-text">تم حظر هذا الحساب لمخالفة قواعد الاستخدام الآمن.</p>
+            <p class="text-[11px] font-mono text-zinc-400" id="banned-uid-display"></p>
+        </div>
+    </div>
+
+    <!-- ==================== MAINTENANCE SCREEN ==================== -->
+    <div id="maintenance-screen" class="hidden flex-1 flex items-center justify-center p-5">
+        <div class="max-w-sm w-full bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-2xl p-6 text-center space-y-3 shadow-sm">
+            <div class="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto" id="maint-icon-box"></div>
+            <h2 class="text-lg font-bold" data-i18n="maint_title">المنصة في وضع الصيانة</h2>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed" id="maint-msg-text">نقوم بإجراء تحديثات لتحسين الخدمة. يرجى المحاولة بعد قليل.</p>
+        </div>
+    </div>
+
+    <!-- ==================== LOBBY SCREEN ==================== -->
+    <main id="lobby-screen" class="flex-1 overflow-y-auto px-4 py-5 sm:py-8 flex flex-col items-center">
+        <div class="max-w-md w-full my-auto space-y-4">
+
+            <!-- Clean Intro -->
+            <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400" data-i18n="lobby_eyebrow">دردشة عشوائية بخصوصية عالية</span>
+                    <span id="mode-pill" class="text-[10px] font-medium px-2 py-0.5 rounded-md bg-zinc-200/70 dark:bg-elevated text-zinc-600 dark:text-zinc-400"></span>
+                </div>
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight" data-i18n="hero_title">ابدأ محادثة جديدة الآن</h1>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400" data-i18n="hero_desc">حدد تفضيلاتك وسيتم ربطك فوراً بشخص متاح.</p>
+            </div>
+
+            <!-- Main Setup Card -->
+            <div class="bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
+
+                <!-- Nickname -->
+                <div class="space-y-1.5">
+                    <label for="nickname-input" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300" data-i18n="nick_label">الاسم المستعار (اختياري)</label>
+                    <input type="text" id="nickname-input" maxlength="24" autocomplete="off" placeholder="مثال: سارة، علي، أو اتركه فارغاً..."
+                        class="w-full h-11 px-3.5 rounded-xl bg-zinc-50 dark:bg-elevated border border-zinc-200 dark:border-borderline focus:border-blue-500 focus:outline-none transition">
+                </div>
+
+                <!-- Step 1: Gender -->
+                <div class="space-y-2 pt-2 border-t border-zinc-100 dark:border-borderline/70">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-zinc-700 dark:text-zinc-300" data-i18n="who_are_you">الجنس <span class="text-rose-500">*</span></span>
+                        <span id="gender-required-hint" class="hidden text-[11px] font-semibold text-rose-500" data-i18n="select_gender_err">يرجى تحديد الجنس</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" onclick="selectMyGender('male')" id="btn-gender-male"
+                            class="h-11 px-3 rounded-xl border border-zinc-200 dark:border-borderline bg-zinc-50 dark:bg-elevated text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition">
+                            <span id="icon-male-btn"></span>
+                            <span data-i18n="male">ولد / شاب</span>
+                        </button>
+                        <button type="button" onclick="selectMyGender('female')" id="btn-gender-female"
+                            class="h-11 px-3 rounded-xl border border-zinc-200 dark:border-borderline bg-zinc-50 dark:bg-elevated text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition">
+                            <span id="icon-female-btn"></span>
+                            <span data-i18n="female">بنت / فتاة</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Country & IP Verification -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-zinc-100 dark:border-borderline/70">
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-1">
+                            <label for="my-country-select" class="text-xs font-semibold text-zinc-700 dark:text-zinc-300" data-i18n="my_country_lbl">دولتك</label>
+                            <span id="ip-verify-badge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-elevated text-zinc-500">جاري التحقق بالـ IP...</span>
+                        </div>
+                        <select id="my-country-select" onchange="onMyCountryChange()" class="w-full h-10 px-3 rounded-xl bg-zinc-50 dark:bg-elevated border border-zinc-200 dark:border-borderline focus:border-blue-500 focus:outline-none text-xs font-medium disabled:opacity-85">
+                        </select>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="target-country-select" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300" data-i18n="target_country_lbl">الدولة التي تريد مراسلتها</label>
+                        <select id="target-country-select" onchange="onTargetCountryChange()" class="w-full h-10 px-3 rounded-xl bg-zinc-50 dark:bg-elevated border border-zinc-200 dark:border-borderline focus:border-blue-500 focus:outline-none text-xs font-medium">
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Step 2: Looking For -->
+                <div class="space-y-2 pt-2 border-t border-zinc-100 dark:border-borderline/70">
+                    <span class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300" data-i18n="looking_for_label">أريد التحدث مع</span>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="selectTargetGender('all')" id="target-all" class="h-10 rounded-xl text-xs font-semibold border transition" data-i18n="all">الجميع</button>
+                        <button type="button" onclick="selectTargetGender('female')" id="target-female" class="h-10 rounded-xl text-xs font-semibold border transition" data-i18n="females_only">بنات فقط</button>
+                        <button type="button" onclick="selectTargetGender('male')" id="target-male" class="h-10 rounded-xl text-xs font-semibold border transition" data-i18n="males_only">شباب فقط</button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Visibility -->
+                <div class="space-y-2 pt-2 border-t border-zinc-100 dark:border-borderline/70">
+                    <span class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300" data-i18n="visibility_label">من يستطيع إيجادك؟</span>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="selectVisibility('all')" id="vis-all" class="h-10 rounded-xl text-xs font-semibold border transition" data-i18n="vis_all">الجميع</button>
+                        <button type="button" onclick="selectVisibility('female')" id="vis-female" class="h-10 rounded-xl text-xs font-semibold border transition" data-i18n="vis_females">البنات فقط</button>
+                        <button type="button" onclick="selectVisibility('male')" id="vis-male" class="h-10 rounded-xl text-xs font-semibold border transition" data-i18n="vis_males">الشباب فقط</button>
+                    </div>
+                </div>
+
+                <!-- Interests -->
+                <div class="space-y-2 pt-2 border-t border-zinc-100 dark:border-borderline/70">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-zinc-700 dark:text-zinc-300" data-i18n="interests_label">اهتمامات مشتركة (اختياري)</span>
+                        <span class="text-[11px] text-zinc-400" data-i18n="interests_hint">حد أقصى 5</span>
+                    </div>
+                    <div id="selected-tags" class="flex flex-wrap gap-1.5 empty:hidden"></div>
+                    <div class="flex gap-2">
+                        <input type="text" id="interest-input" maxlength="18" placeholder="أضف اهتماماً..."
+                            class="flex-1 h-10 px-3 rounded-xl bg-zinc-50 dark:bg-elevated border border-zinc-200 dark:border-borderline focus:border-blue-500 focus:outline-none transition">
+                        <button type="button" onclick="addInterestFromInput()" class="h-10 px-3.5 rounded-xl bg-zinc-200 dark:bg-elevated hover:bg-blue-600 hover:text-white text-xs font-semibold transition">+</button>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="toggleQuickTag('سوالف')" class="text-[11px] px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-elevated text-zinc-600 dark:text-zinc-300 hover:text-blue-500 transition">#سوالف</button>
+                        <button type="button" onclick="toggleQuickTag('فضفضة')" class="text-[11px] px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-elevated text-zinc-600 dark:text-zinc-300 hover:text-blue-500 transition">#فضفضة</button>
+                        <button type="button" onclick="toggleQuickTag('ألعاب')" class="text-[11px] px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-elevated text-zinc-600 dark:text-zinc-300 hover:text-blue-500 transition">#ألعاب</button>
+                        <button type="button" onclick="toggleQuickTag('دراسة')" class="text-[11px] px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-elevated text-zinc-600 dark:text-zinc-300 hover:text-blue-500 transition">#دراسة</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Primary CTA -->
+            <button type="button" onclick="startMatchmaking()" class="w-full h-12 rounded-xl bg-brand hover:bg-brandHover text-white font-semibold text-sm shadow-sm active:scale-[0.99] transition flex items-center justify-center gap-2">
+                <span id="start-btn-icon"></span>
+                <span data-i18n="start_btn">بدء البحث عن محادثة</span>
+            </button>
+
+            <p class="text-[11px] text-center text-zinc-500 dark:text-zinc-400 leading-relaxed" data-i18n="safety_note">
+                المحادثات تخضع للرقابة الأمنية عند الإبلاغ لضمان بيئة محترمة للجميع.
+            </p>
+        </div>
+    </main>
+
+    <!-- ==================== SEARCHING SCREEN ==================== -->
+    <div id="searching-screen" class="hidden flex-1 flex flex-col items-center justify-center p-6 text-center">
+        <div class="relative w-20 h-20 flex items-center justify-center mb-5">
+            <div class="absolute inset-0 rounded-full border-2 border-blue-500/40 pulse-ring"></div>
+            <div class="w-12 h-12 rounded-2xl bg-brand text-white flex items-center justify-center shadow-sm" id="searching-icon-box"></div>
+        </div>
+        <h3 class="text-base sm:text-lg font-bold mb-1" data-i18n="searching_title">جاري البحث عن شريك متاح...</h3>
+        <p id="searching-filter-summary" class="text-xs text-zinc-500 dark:text-zinc-400 mb-6"></p>
+        <button type="button" onclick="cancelSearch()" class="h-10 px-5 rounded-xl border border-zinc-300 dark:border-borderline text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-elevated transition" data-i18n="cancel_btn">
+            إلغاء وتغيير الفلاتر
+        </button>
+    </div>
+
+    <!-- ==================== CHAT ROOM SCREEN ==================== -->
+    <div id="chat-screen" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+
+        <!-- Chat Sub-Header -->
+        <div class="bg-white dark:bg-surface border-b border-zinc-200 dark:border-borderline px-3 sm:px-4 h-12 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                <div class="min-w-0 flex items-center gap-1.5">
+                    <span id="partner-name-label" class="text-xs sm:text-sm font-semibold truncate">شريك المحادثة</span>
+                    <span id="partner-gender-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-md shrink-0"></span>
+                    <span id="partner-country-badge" class="text-[10px] font-medium px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-elevated text-zinc-600 dark:text-zinc-300 shrink-0"></span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="sendFriendRequest()" id="add-friend-btn" class="h-8 px-2.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-600 hover:text-white text-xs font-semibold flex items-center gap-1 transition" title="إضافة صديق">
+                    <span id="add-friend-icon"></span>
+                    <span class="hidden sm:inline" id="add-friend-text" data-i18n="add_friend_btn">إضافة صديق</span>
+                </button>
+                <button type="button" onclick="openReportModal()" class="h-8 px-2.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 text-xs font-semibold flex items-center gap-1 transition" title="إبلاغ">
+                    <span id="report-btn-icon"></span>
+                    <span class="hidden sm:inline" data-i18n="report_btn">إبلاغ</span>
+                </button>
+                <button type="button" onclick="exitToLobby()" class="h-8 w-8 rounded-lg bg-zinc-100 dark:bg-elevated text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white flex items-center justify-center transition" title="تغيير الفلاتر">
+                    <span id="filters-btn-icon"></span>
+                </button>
+                <button type="button" onclick="handleSkipClick()" id="skip-btn" class="h-8 px-3 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-600 hover:text-white border border-rose-500/20 text-xs font-semibold transition flex items-center gap-1">
+                    <span id="skip-btn-icon"></span>
+                    <span id="skip-btn-text" data-i18n="next_btn">التالي</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Incoming Friend Request Banner -->
+        <div id="friend-request-bar" class="hidden bg-blue-500/10 border-b border-blue-500/20 px-3 sm:px-4 py-2 flex items-center justify-between gap-2 text-xs shrink-0">
+            <span class="font-semibold text-blue-600 dark:text-blue-300 truncate" id="friend-request-text">يريد شريك المحادثة إضافتك كصديق</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="respondFriendRequest(true)" class="h-7 px-3 rounded-lg bg-brand text-white font-semibold text-[11px]" data-i18n="accept_friend">قبول</button>
+                <button type="button" onclick="respondFriendRequest(false)" class="h-7 px-2.5 rounded-lg bg-zinc-200 dark:bg-elevated text-xs font-semibold text-[11px]" data-i18n="decline_friend">رفض</button>
+            </div>
+        </div>
+
+        <!-- Messages List -->
+        <div id="messages-area" class="flex-1 overflow-y-auto px-3 sm:px-5 py-3 space-y-2.5"></div>
+
+        <!-- Typing Indicator -->
+        <div id="typing-indicator" class="hidden px-4 py-1 text-[11px] text-zinc-500 dark:text-zinc-400 font-medium flex items-center gap-1.5 shrink-0">
+            <span class="flex gap-1">
+                <span class="w-1 h-1 bg-zinc-400 rounded-full animate-bounce"></span>
+                <span class="w-1 h-1 bg-zinc-400 rounded-full animate-bounce [animation-delay:0.15s]"></span>
+                <span class="w-1 h-1 bg-zinc-400 rounded-full animate-bounce [animation-delay:0.3s]"></span>
+            </span>
+            <span data-i18n="partner_typing">يكتب الآن...</span>
+        </div>
+
+        <!-- Reply Bar -->
+        <div id="reply-bar" class="hidden bg-zinc-100 dark:bg-elevated border-t border-zinc-200 dark:border-borderline px-4 py-2 flex items-center justify-between gap-2 text-xs shrink-0">
+            <div class="truncate">
+                <span class="text-blue-500 font-semibold" data-i18n="replying_to">رد على: </span>
+                <span id="reply-preview-text" class="text-zinc-600 dark:text-zinc-300"></span>
+            </div>
+            <button type="button" onclick="cancelReply()" id="cancel-reply-btn" class="text-zinc-400 hover:text-rose-500 p-1"></button>
+        </div>
+
+        <!-- Chat Input Bar -->
+        <div class="bg-white dark:bg-surface border-t border-zinc-200 dark:border-borderline px-2.5 sm:px-4 py-2 shrink-0">
+            <div class="max-w-4xl mx-auto flex items-center gap-2">
+                <input type="file" id="image-input" accept="image/*" class="hidden" onchange="handleImageSelect(event)">
+                <button type="button" id="attach-img-btn" onclick="triggerImagePicker()" class="w-10 h-10 rounded-xl bg-zinc-100 dark:bg-elevated hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 flex items-center justify-center shrink-0 transition" title="إرسال صورة"></button>
+
+                <div class="flex-1 bg-zinc-100 dark:bg-elevated border border-zinc-200 dark:border-borderline focus-within:border-blue-500 rounded-xl px-3.5 h-10 flex items-center">
+                    <input type="text" id="msg-input" autocomplete="off" enterkeyhint="send" placeholder="اكتب رسالتك..."
+                        class="w-full bg-transparent focus:outline-none text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400">
+                </div>
+
+                <button type="button" onclick="sendTextMessage()" id="send-msg-btn" class="w-10 h-10 rounded-xl bg-brand hover:bg-brandHover text-white flex items-center justify-center shrink-0 active:scale-95 transition" title="إرسال"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MOBILE ACTION SHEET FOR MESSAGE (TAP TO REPLY/REACT) ==================== -->
+    <div id="msg-action-sheet" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this) closeMsgActions()">
+        <div class="bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-2xl w-full max-w-xs p-3 space-y-2.5 shadow-xl">
+            <div class="flex items-center justify-around py-1 border-b border-zinc-100 dark:border-borderline">
+                <button type="button" onclick="actionReact('❤️')" class="text-xl p-2 hover:scale-125 transition">❤️</button>
+                <button type="button" onclick="actionReact('😂')" class="text-xl p-2 hover:scale-125 transition">😂</button>
+                <button type="button" onclick="actionReact('👍')" class="text-xl p-2 hover:scale-125 transition">👍</button>
+                <button type="button" onclick="actionReact('🔥')" class="text-xl p-2 hover:scale-125 transition">🔥</button>
+            </div>
+            <button type="button" onclick="actionReply()" class="w-full h-10 rounded-xl bg-zinc-100 dark:bg-elevated hover:bg-blue-600 hover:text-white text-xs font-semibold transition" data-i18n="reply_action">رد على الرسالة</button>
+            <button type="button" onclick="closeMsgActions()" class="w-full h-9 rounded-xl text-xs font-medium text-zinc-500" data-i18n="close_action">إغلاق</button>
+        </div>
+    </div>
+
+    <!-- ==================== IMAGE SEND MODAL (NORMAL OR VIEW ONCE) ==================== -->
+    <div id="image-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-2xl max-w-sm w-full p-4 space-y-3.5 shadow-xl">
+            <div class="flex items-center justify-between">
+                <h4 class="font-bold text-sm" data-i18n="send_img_title">إرسال صورة</h4>
+                <button type="button" onclick="closeImageModal()" id="close-img-modal-btn" class="text-zinc-400 hover:text-rose-500 p-1"></button>
+            </div>
+
+            <div class="rounded-xl overflow-hidden bg-zinc-950 max-h-64 flex items-center justify-center border border-borderline">
+                <img id="preview-img-el" src="" alt="Preview" class="max-h-64 object-contain">
+            </div>
+
+            <label class="flex items-center justify-between p-3 rounded-xl bg-zinc-100 dark:bg-elevated border border-zinc-200 dark:border-borderline cursor-pointer">
+                <div>
+                    <p class="text-xs font-semibold" data-i18n="view_once_title">صورة لمرة واحدة (View Once)</p>
+                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400" data-i18n="view_once_desc">تختفي بعد 5 ثوانٍ من فتحها لدى المستلم</p>
+                </div>
+                <input type="checkbox" id="view-once-checkbox" class="w-4 h-4 accent-blue-600 rounded">
+            </label>
+
+            <div class="flex items-center justify-between text-[11px] text-zinc-400 px-1">
+                <span data-i18n="img_compressed">تم ضغط الصورة للسرعة وتقليل الاستهلاك</span>
+                <span id="img-size-label" class="font-mono"></span>
+            </div>
+
+            <button type="button" onclick="confirmSendImage()" class="w-full h-11 rounded-xl bg-brand hover:bg-brandHover text-white font-semibold text-sm transition flex items-center justify-center gap-2">
+                <span id="confirm-img-icon"></span>
+                <span data-i18n="confirm_send_img">إرسال الآن</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== LIGHTBOX / VIEW ONCE OVERLAY ==================== -->
+    <div id="image-viewer-overlay" class="hidden fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-4 select-none" oncontextmenu="return false;">
+        <div class="w-full max-w-2xl flex items-center justify-between text-white mb-3">
+            <span id="viewer-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-zinc-800"></span>
+            <button type="button" onclick="closeImageViewer()" id="close-viewer-btn" class="w-9 h-9 bg-zinc-800 hover:bg-zinc-700 rounded-full flex items-center justify-center"></button>
+        </div>
+        <img id="viewer-img-el" src="" alt="Media" class="max-h-[80dvh] max-w-full rounded-xl object-contain pointer-events-none">
+    </div>
+
+    <!-- ==================== REPORT MODAL ==================== -->
+    <div id="report-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-2xl max-w-sm w-full p-4 space-y-3.5 shadow-xl">
+            <div class="flex items-center justify-between">
+                <h4 class="font-bold text-sm text-rose-500" data-i18n="report_title">الإبلاغ عن مخالفة</h4>
+                <button type="button" onclick="closeReportModal()" id="close-report-btn" class="text-zinc-400 hover:text-zinc-200 p-1"></button>
+            </div>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400" data-i18n="report_desc">سيتم إرسال نسخة من آخر الرسائل للإدارة لمراجعة البلاغ واتخاذ الإجراء فوراً.</p>
+
+            <div class="space-y-1.5">
+                <label class="text-xs font-semibold" data-i18n="report_reason_lbl">سبب البلاغ</label>
+                <select id="report-reason" class="w-full h-10 px-3 rounded-xl bg-zinc-100 dark:bg-elevated border border-zinc-200 dark:border-borderline focus:outline-none">
+                    <option value="تحرش أو إساءة لفظية">تحرش أو إساءة لفظية</option>
+                    <option value="صورة غير لائقة">صورة غير لائقة</option>
+                    <option value="إعلانات أو سبام">إعلانات أو سبام</option>
+                    <option value="انتحال شخصية أو خطر أمني">انتحال شخصية أو خطر أمني</option>
+                    <option value="أخرى">أخرى</option>
+                </select>
+            </div>
+
+            <textarea id="report-notes" rows="2" placeholder="تفاصيل إضافية (اختياري)..." class="w-full p-3 rounded-xl bg-zinc-100 dark:bg-elevated border border-zinc-200 dark:border-borderline focus:outline-none resize-none"></textarea>
+
+            <div class="flex gap-2">
+                <button type="button" onclick="submitReport()" class="flex-1 h-10 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition" data-i18n="submit_report">إرسال البلاغ وإنهاء المحادثة</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== FRIENDS LIST MODAL ==================== -->
+    <div id="friends-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeFriendsModal()">
+        <div class="bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-t-2xl sm:rounded-2xl max-w-md w-full p-4 sm:p-5 space-y-4 shadow-xl max-h-[85dvh] flex flex-col">
+            <div class="flex items-center justify-between shrink-0">
+                <div>
+                    <h4 class="font-bold text-sm" data-i18n="friends_modal_title">قائمة الأصدقاء</h4>
+                    <p class="text-[11px] text-zinc-500" data-i18n="friends_modal_desc">تواصل مباشرة مع أصدقائك المضافين في أي وقت</p>
+                </div>
+                <button type="button" onclick="closeFriendsModal()" id="close-friends-btn" class="text-zinc-400 hover:text-zinc-200 p-1"></button>
+            </div>
+
+            <!-- My Shareable Friend Code -->
+            <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-zinc-100 dark:bg-elevated border border-zinc-200 dark:border-borderline shrink-0">
+                <div class="min-w-0">
+                    <p class="text-[10px] text-zinc-500" data-i18n="my_friend_code_lbl">كود الصداقة الخاص بك</p>
+                    <p class="text-xs font-mono font-bold text-blue-500 truncate" id="my-friend-code-val"></p>
+                </div>
+                <button type="button" onclick="copyMyFriendCode()" class="h-8 px-3 rounded-lg bg-brand text-white text-xs font-semibold shrink-0" data-i18n="copy_code_btn">نسخ الكود</button>
+            </div>
+
+            <!-- Add Friend by Code -->
+            <div class="flex gap-2 shrink-0">
+                <input type="text" id="add-friend-code-input" maxlength="20" placeholder="أدخل كود الصديق (مثال: USR-XXXXXX)..."
+                    class="flex-1 h-10 px-3 rounded-xl bg-zinc-50 dark:bg-elevated border border-zinc-200 dark:border-borderline focus:border-blue-500 focus:outline-none text-xs font-mono">
+                <button type="button" onclick="addFriendByCode()" class="h-10 px-4 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-xs font-semibold shrink-0" data-i18n="add_by_code_btn">إضافة</button>
+            </div>
+
+            <!-- Friends List -->
+            <div id="friends-list-container" class="flex-1 overflow-y-auto space-y-2 min-h-[120px]"></div>
+        </div>
+    </div>
+
+    <!-- ==================== ADMIN PASSCODE GATE ==================== -->
+    <div id="admin-gate-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-2xl max-w-xs w-full p-5 space-y-4 shadow-xl">
+            <div class="flex items-center justify-between">
+                <h4 class="font-bold text-sm">دخول لوحة الإدارة</h4>
+                <button type="button" onclick="closeAdminGate()" id="close-gate-btn" class="text-zinc-400 hover:text-zinc-200 p-1"></button>
+            </div>
+            <p class="text-[11px] text-zinc-500 dark:text-zinc-400">أدخل رمز الأدمن للوصول إلى الإحصائيات والمحادثات والتحكم الكامل.</p>
+            <input type="password" id="admin-passcode-input" placeholder="رمز المرور (الافتراضي: admin2026)"
+                class="w-full h-10 px-3 rounded-xl bg-zinc-100 dark:bg-elevated border border-zinc-200 dark:border-borderline focus:border-blue-500 focus:outline-none">
+            <p id="admin-gate-error" class="hidden text-[11px] text-rose-500 font-semibold">رمز المرور غير صحيح</p>
+            <button type="button" onclick="verifyAdminLogin()" class="w-full h-10 rounded-xl bg-brand hover:bg-brandHover text-white text-xs font-semibold transition">دخول</button>
+        </div>
+    </div>
+
+    <!-- ==================== ADMIN COMMAND CENTER OVERLAY ==================== -->
+    <div id="admin-panel" class="hidden fixed inset-0 z-50 bg-zinc-50 dark:bg-canvas flex flex-col overflow-hidden">
+        <!-- Admin Header -->
+        <div class="bg-white dark:bg-surface border-b border-zinc-200 dark:border-borderline px-4 h-14 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-blue-600/15 text-blue-500 flex items-center justify-center" id="admin-header-icon"></div>
+                <div>
+                    <h2 class="text-sm font-bold leading-none">مركز تحكم الأدمن</h2>
+                    <p class="text-[11px] text-zinc-500 mt-0.5" id="admin-connection-status">مراقبة حية • تحكم 100%</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="refreshAdminData()" class="h-8 px-2.5 rounded-lg bg-zinc-100 dark:bg-elevated text-xs font-semibold hover:bg-zinc-200 dark:hover:bg-zinc-700 transition">تحديث</button>
+                <button type="button" onclick="closeAdminPanel()" class="h-8 px-3 rounded-lg bg-rose-500/10 text-rose-500 text-xs font-semibold hover:bg-rose-500 hover:text-white transition">خروج</button>
+            </div>
+        </div>
+
+        <!-- Admin Navigation Tabs (Responsive horizontal scroll on mobile) -->
+        <div class="bg-white dark:bg-surface border-b border-zinc-200 dark:border-borderline px-3 flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0">
+            <button type="button" onclick="switchAdminTab('overview')" data-admintab="overview" class="admin-tab-btn px-3 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap transition">الإحصائيات والتحكم</button>
+            <button type="button" onclick="switchAdminTab('rooms')" data-admintab="rooms" class="admin-tab-btn px-3 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap transition">المحادثات الحية (<span id="tab-rooms-count">0</span>)</button>
+            <button type="button" onclick="switchAdminTab('users')" data-admintab="users" class="admin-tab-btn px-3 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap transition">المسجلون (<span id="tab-users-count">0</span>)</button>
+            <button type="button" onclick="switchAdminTab('reports')" data-admintab="reports" class="admin-tab-btn px-3 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap transition">البلاغات (<span id="tab-reports-count">0</span>)</button>
+            <button type="button" onclick="switchAdminTab('media')" data-admintab="media" class="admin-tab-btn px-3 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap transition">الصور المرسلة (<span id="tab-media-count">0</span>)</button>
+            <button type="button" onclick="switchAdminTab('setup')" data-admintab="setup" class="admin-tab-btn px-3 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap transition">التشغيل المجاني (Zero Cost)</button>
+        </div>
+
+        <!-- Admin Content Body -->
+        <div class="flex-1 overflow-y-auto p-3 sm:p-5">
+            <div class="max-w-6xl mx-auto">
+
+                <!-- TAB 1: OVERVIEW & GLOBAL CONTROLS -->
+                <section id="admin-tab-overview" class="admin-section space-y-5">
+                    <!-- KPI Grid -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                        <div class="bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-xl p-3.5">
+                            <p class="text-[11px] text-zinc-500">المتواجدون الآن</p>
+                            <p class="text-2xl font-bold mt-1 text-emerald-500" id="stat-online">0</p>
+                        </div>
+                        <div class="bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-xl p-3.5">
+                            <p class="text-[11px] text-zinc-500">إجمالي المسجلين</p>
+                            <p class="text-2xl font-bold mt-1" id="stat-total-users">0</p>
+                        </div>
+                        <div class="bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-xl p-3.5">
+                            <p class="text-[11px] text-zinc-500">عدد الأولاد (شباب)</p>
+                            <p class="text-2xl font-bold mt-1 text-blue-500" id="stat-males">0</p>
+                            <p class="text-[10px] text-zinc-400 mt-0.5"><span id="stat-males-online">0</span> متصل الآن</p>
+                        </div>
+                        <div class="bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-xl p-3.5">
+                            <p class="text-[11px] text-zinc-500">عدد البنات</p>
+                            <p class="text-2xl font-bold mt-1 text-pink-500" id="stat-females">0</p>
+                            <p class="text-[10px] text-zinc-400 mt-0.5"><span id="stat-females-online">0</span> متصلة الآن</p>
+                        </div>
+                        <div class="bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-xl p-3.5">
+                            <p class="text-[11px] text-zinc-500">محادثات جارية</p>
+                            <p class="text-2xl font-bold mt-1 text-indigo-500" id="stat-active-rooms">0</p>
+                        </div>
+                        <div class="bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-xl p-3.5">
+                            <p class="text-[11px] text-zinc-500">بلاغات مفتوحة</p>
+                            <p class="text-2xl font-bold mt-1 text-rose-500" id="stat-pending-reports">0</p>
+                        </div>
+                    </div>
+
+                    <!-- Global Security & Site Switches -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-2xl p-4 space-y-3">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">صلاحيات التحكم الفوري بالمنصة</h3>
+
+                            <label class="flex items-center justify-between p-3 rounded-xl bg-zinc-50 dark:bg-elevated cursor-pointer">
+                                <div>
+                                    <p class="text-xs font-semibold">وضع الصيانة (إيقاف المطابقة مؤقتاً)</p>
+                                    <p class="text-[11px] text-zinc-500">يمنع بدء محادثات جديدة مع إظهار رسالة صيانة</p>
+                                </div>
+                                <input type="checkbox" id="ctrl-maintenance" onchange="updateAdminSettings()" class="w-4 h-4 accent-blue-600">
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 rounded-xl bg-zinc-50 dark:bg-elevated cursor-pointer">
+                                <div>
+                                    <p class="text-xs font-semibold">السماح بإرسال الصور</p>
+                                    <p class="text-[11px] text-zinc-500">إيقافه يمنع جميع المستخدمين من إرسال أي صورة</p>
+                                </div>
+                                <input type="checkbox" id="ctrl-allow-images" onchange="updateAdminSettings()" class="w-4 h-4 accent-blue-600" checked>
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 rounded-xl bg-zinc-50 dark:bg-elevated cursor-pointer">
+                                <div>
+                                    <p class="text-xs font-semibold">إجبار الصور على "مرة واحدة فقط"</p>
+                                    <p class="text-[11px] text-zinc-500">أعلى أمان وأقل استهلاك للبيانات</p>
+                                </div>
+                                <input type="checkbox" id="ctrl-force-viewonce" onchange="updateAdminSettings()" class="w-4 h-4 accent-blue-600">
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 rounded-xl bg-zinc-50 dark:bg-elevated cursor-pointer">
+                                <div>
+                                    <p class="text-xs font-semibold">الحظر التلقائي عند 3 بلاغات</p>
+                                    <p class="text-[11px] text-zinc-500">حماية تلقائية بدون تدخل يدوي</p>
+                                </div>
+                                <input type="checkbox" id="ctrl-autoban" onchange="updateAdminSettings()" class="w-4 h-4 accent-blue-600" checked>
+                            </label>
+                        </div>
+
+                        <div class="bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-2xl p-4 space-y-3">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">الإعلانات، الكلمات المحظورة، وتقليل الصرف</h3>
+
+                            <div class="space-y-1.5">
+                                <label class="text-xs font-semibold">إعلان عام يظهر لكل المستخدمين</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="ctrl-announcement" placeholder="اتركه فارغاً لإخفاء الشريط..."
+                                        class="flex-1 h-10 px-3 rounded-xl bg-zinc-50 dark:bg-elevated border border-zinc-200 dark:border-borderline focus:outline-none">
+                                    <button type="button" onclick="updateAdminSettings(true)" class="h-10 px-4 rounded-xl bg-brand text-white text-xs font-semibold">نشر</button>
+                                </div>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label class="text-xs font-semibold">فلتر الكلمات الممنوعة (مفصولة بفاصلة ,)</label>
+                                <textarea id="ctrl-banned-words" rows="2" placeholder="كلمة1, كلمة2, رابط..."
+                                    class="w-full p-2.5 rounded-xl bg-zinc-50 dark:bg-elevated border border-zinc-200 dark:border-borderline focus:outline-none resize-none text-xs"></textarea>
+                                <button type="button" onclick="updateAdminSettings(true)" class="h-8 px-3 rounded-lg bg-zinc-200 dark:bg-elevated text-xs font-semibold hover:bg-blue-600 hover:text-white transition">حفظ الفلتر</button>
+                            </div>
+
+                            <div class="pt-2 border-t border-zinc-100 dark:border-borderline flex items-center justify-between gap-2">
+                                <div>
+                                    <p class="text-xs font-semibold">تحسين الكلفة (Zero-Cost Cleanup)</p>
+                                    <p class="text-[11px] text-zinc-500" id="cost-meter-label">حجم الصور المخزنة: 0 KB</p>
+                                </div>
+                                <button type="button" onclick="purgeOldMedia()" class="h-8 px-3 rounded-lg bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white text-xs font-semibold transition">تنظيف الصور القديمة</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 2: LIVE ROOMS & ENTER ANY CHAT -->
+                <section id="admin-tab-rooms" class="admin-section hidden space-y-4">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <!-- Rooms List -->
+                        <div class="lg:col-span-5 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-xs font-bold text-zinc-400 uppercase">المحادثات الجارية حالياً</h3>
+                                <span class="text-[11px] text-zinc-500">اضغط للدخول والمراقبة</span>
+                            </div>
+                            <div id="admin-rooms-list" class="space-y-2"></div>
+                        </div>
+
+                        <!-- Room Inspector / Intervention Console -->
+                        <div class="lg:col-span-7 bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-2xl flex flex-col h-[65dvh] overflow-hidden">
+                            <div id="inspector-empty" class="flex-1 flex flex-col items-center justify-center p-6 text-center text-zinc-500 text-xs">
+                                اختر أي محادثة من القائمة لمشاهدتها مباشرة أو الدخول والتحدث فيها أو إغلاقها.
+                            </div>
+
+                            <div id="inspector-active" class="hidden flex-1 flex flex-col min-h-0">
+                                <div class="px-4 py-2.5 border-b border-zinc-200 dark:border-borderline flex flex-wrap items-center justify-between gap-2 bg-zinc-50 dark:bg-elevated">
+                                    <div>
+                                        <p class="text-xs font-bold" id="insp-room-title">غرفة</p>
+                                        <p class="text-[10px] text-zinc-500 font-mono" id="insp-room-id"></p>
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" onclick="adminBanRoomUser(0)" id="insp-ban-u1" class="h-7 px-2 rounded-lg bg-rose-500/10 text-rose-500 text-[11px] font-semibold hover:bg-rose-500 hover:text-white transition">حظر الطرف 1</button>
+                                        <button type="button" onclick="adminBanRoomUser(1)" id="insp-ban-u2" class="h-7 px-2 rounded-lg bg-rose-500/10 text-rose-500 text-[11px] font-semibold hover:bg-rose-500 hover:text-white transition">حظر الطرف 2</button>
+                                        <button type="button" onclick="adminCloseInspectedRoom()" class="h-7 px-2.5 rounded-lg bg-zinc-800 text-white text-[11px] font-semibold hover:bg-rose-600 transition">إنهاء الغرفة</button>
+                                    </div>
+                                </div>
+
+                                <div id="insp-messages-area" class="flex-1 overflow-y-auto p-3 space-y-2 text-xs"></div>
+
+                                <div class="p-2.5 border-t border-zinc-200 dark:border-borderline flex gap-2 bg-zinc-50 dark:bg-elevated">
+                                    <input type="text" id="insp-admin-msg" placeholder="أدخل رسالة كإدارة داخل هذه المحادثة..."
+                                        class="flex-1 h-9 px-3 rounded-xl bg-white dark:bg-surface border border-zinc-200 dark:border-borderline focus:outline-none">
+                                    <button type="button" onclick="adminSendToRoom()" class="h-9 px-4 rounded-xl bg-brand text-white text-xs font-semibold">إرسال كأدمن</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 3: REGISTERED & ONLINE USERS -->
+                <section id="admin-tab-users" class="admin-section hidden space-y-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="text" id="admin-user-search" oninput="renderAdminUsers()" placeholder="بحث بالاسم أو المعرّف..."
+                            class="flex-1 min-w-[180px] h-9 px-3 rounded-xl bg-white dark:bg-surface border border-zinc-200 dark:border-borderline focus:outline-none">
+                        <select id="admin-user-filter" onchange="renderAdminUsers()" class="h-9 px-3 rounded-xl bg-white dark:bg-surface border border-zinc-200 dark:border-borderline text-xs">
+                            <option value="all">الكل</option>
+                            <option value="online">المتصلون الآن</option>
+                            <option value="male">الأولاد فقط</option>
+                            <option value="female">البنات فقط</option>
+                            <option value="banned">المحظورون</option>
+                        </select>
+                    </div>
+                    <div id="admin-users-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+                </section>
+
+                <!-- TAB 4: REPORTS CENTER -->
+                <section id="admin-tab-reports" class="admin-section hidden space-y-3">
+                    <div id="admin-reports-list" class="space-y-2.5"></div>
+                </section>
+
+                <!-- TAB 5: SENT & SAVED IMAGES AUDIT -->
+                <section id="admin-tab-media" class="admin-section hidden space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="setMediaFilter('all')" id="media-flt-all" class="h-8 px-3 rounded-lg bg-brand text-white text-xs font-semibold">الكل</button>
+                            <button type="button" onclick="setMediaFilter('normal')" id="media-flt-normal" class="h-8 px-3 rounded-lg bg-white dark:bg-surface border border-zinc-200 dark:border-borderline text-xs font-semibold">صور عادية</button>
+                            <button type="button" onclick="setMediaFilter('view_once')" id="media-flt-vo" class="h-8 px-3 rounded-lg bg-white dark:bg-surface border border-zinc-200 dark:border-borderline text-xs font-semibold">مرة واحدة</button>
+                        </div>
+                        <button type="button" onclick="purgeOldMedia()" class="h-8 px-3 rounded-lg bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white text-xs font-semibold transition">حذف كل الصور</button>
+                    </div>
+                    <p class="text-[11px] text-zinc-500">جميع الصور المرسلة والمحفوظة في النظام (اضغط على أي صورة للتكبير).</p>
+                    <div id="admin-media-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+                </section>
+
+                <!-- TAB 6: ZERO-COST BACKEND SETUP -->
+                <section id="admin-tab-setup" class="admin-section hidden space-y-4">
+                    <div class="bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-2xl p-4 sm:p-5 space-y-3">
+                        <h3 class="text-sm font-bold">دليل التشغيل المجاني 100% (Zero-Cost Architecture)</h3>
+                        <ul class="text-xs text-zinc-600 dark:text-zinc-300 space-y-1.5 list-disc list-inside leading-relaxed">
+                            <li><strong>الاستضافة (0$):</strong> ارفع ملف <code class="px-1 py-0.5 rounded bg-zinc-200 dark:bg-elevated">chatanony.html</code> فقط على <strong>Cloudflare Pages</strong> أو <strong>GitHub Pages</strong> (باندويث مجاني غير محدود).</li>
+                            <li><strong>الرسائل والمطابقة (0$ كتابة قاعدة بيانات):</strong> تتم عبر <strong>Supabase Realtime Broadcast &amp; Presence</strong> مباشرة عبر الويب سوكيت دون استهلاك مساحة Postgres.</li>
+                            <li><strong>التحقق عبر IP (0$):</strong> يتم التحقق من الدولة تلقائياً عبر واجهة IP مجانية دون الحاجة لسيرفر مدفوع.</li>
+                            <li><strong>تغيير كلمة مرور الأدمن:</strong> عدّل قيمة <code class="px-1 py-0.5 rounded bg-zinc-200 dark:bg-elevated">ADMIN_PASSCODE</code> وضع مفاتيح Supabase داخل الكود.</li>
+                        </ul>
+
+                        <div class="space-y-2 pt-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold">كود SQL المجاني لقاعدة البيانات (Supabase SQL Editor)</span>
+                                <button type="button" onclick="copySqlSchema()" class="h-8 px-3 rounded-lg bg-brand text-white text-xs font-semibold">نسخ SQL</button>
+                            </div>
+                            <pre id="sql-schema-block" dir="ltr" class="p-3 rounded-xl bg-zinc-950 text-emerald-400 text-[11px] overflow-x-auto font-mono leading-relaxed">-- 1. Users Directory (Lightweight, only 1 row per user)
+create table if not exists aura_users (
+  id text primary key,
+  nickname text not null default 'مجهول',
+  gender text not null check (gender in ('male','female')),
+  country text not null default 'IQ',
+  ip_address text,
+  ip_verified boolean not null default false,
+  status text not null default 'online',
+  device text,
+  is_banned boolean not null default false,
+  ban_reason text,
+  images_blocked boolean not null default false,
+  report_count int not null default 0,
+  created_at timestamptz default now(),
+  last_seen timestamptz default now()
+);
+
+-- 2. Safety Reports
+create table if not exists aura_reports (
+  id text primary key,
+  room_id text,
+  reporter_id text,
+  reported_id text,
+  reason text not null,
+  notes text,
+  transcript jsonb default '[]'::jsonb,
+  status text not null default 'pending',
+  created_at timestamptz default now()
+);
+
+-- 3. Compressed Admin Image Audit (Thumbnails ~12KB)
+create table if not exists aura_media_audit (
+  id text primary key,
+  room_id text,
+  sender_id text,
+  sender_name text,
+  sender_country text,
+  view_once boolean default false,
+  thumb_data text not null,
+  created_at timestamptz default now()
+);
+
+-- 4. Global App Settings (1 row)
+create table if not exists aura_settings (
+  id int primary key default 1,
+  maintenance boolean default false,
+  allow_images boolean default true,
+  force_view_once boolean default false,
+  auto_ban_reports boolean default true,
+  announcement text default '',
+  banned_words text default ''
+);
+insert into aura_settings (id) values (1) on conflict (id) do nothing;
+
+-- Enable Open Access Policies (or tighten via Supabase Auth for production)
+alter table aura_users enable row level security;
+alter table aura_reports enable row level security;
+alter table aura_media_audit enable row level security;
+alter table aura_settings enable row level security;
+
+create policy "public_rw_users" on aura_users for all using (true) with check (true);
+create policy "public_rw_reports" on aura_reports for all using (true) with check (true);
+create policy "public_rw_media" on aura_media_audit for all using (true) with check (true);
+create policy "public_rw_settings" on aura_settings for all using (true) with check (true);</pre>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-box" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] hidden">
+        <div id="toast-msg" class="px-4 py-2 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-xs font-semibold shadow-lg"></div>
+    </div>
+
+</div>
+
+<script>
+// ============================================================
+// 1. CONFIGURATION (ضع مفاتيح Supabase وكلمة سر الأدمن هنا)
+// ============================================================
+const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+const ADMIN_PASSCODE = 'admin2026';
+
+const isSupabaseConfigured =
+    SUPABASE_URL !== 'YOUR_SUPABASE_URL' &&
+    SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY' &&
+    SUPABASE_URL.startsWith('http');
+
+const sb = isSupabaseConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+// ============================================================
+// 2. FAST INLINE SVG ICONS (Zero external scan overhead)
+// ============================================================
+const ICONS = {
+    shield: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+    volOn: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
+    volOff: '<svg class="w-4 h-4 text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>',
+    sun: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
+    moon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+    male: '<svg class="w-4 h-4 text-blue-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="6"/><path d="M19 5l-5.4 5.4"/><path d="M15 5h4v4"/></svg>',
+    female: '<svg class="w-4 h-4 text-pink-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M12 15v6"/><path d="M9 18h6"/></svg>',
+    search: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+    flag: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>',
+    sliders: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>',
+    skip: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>',
+    image: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>',
+    send: '<svg class="w-4 h-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>',
+    x: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    flame: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
+    alert: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    users: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    userPlus: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>'
+};
+
+// ============================================================
+// 3. USER IDENTITY, STATE & LOCAL MULTI-TAB BUS
+// ============================================================
+function getOrCreateUserId() {
+    let id = localStorage.getItem('aura_uid');
+    if (!id) {
+        id = 'USR-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+        localStorage.setItem('aura_uid', id);
+    }
+    return id;
+}
+
+const myId = getOrCreateUserId();
+const deviceInfo = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop';
+const localBus = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('aura_local_bus_v3') : null;
+
+const ARAB_COUNTRIES = [
+    { code: 'IQ', ar: 'العراق', en: 'Iraq' },
+    { code: 'SA', ar: 'السعودية', en: 'Saudi Arabia' },
+    { code: 'AE', ar: 'الإمارات', en: 'UAE' },
+    { code: 'KW', ar: 'الكويت', en: 'Kuwait' },
+    { code: 'QA', ar: 'قطر', en: 'Qatar' },
+    { code: 'BH', ar: 'البحرين', en: 'Bahrain' },
+    { code: 'OM', ar: 'عُمان', en: 'Oman' },
+    { code: 'JO', ar: 'الأردن', en: 'Jordan' },
+    { code: 'LB', ar: 'لبنان', en: 'Lebanon' },
+    { code: 'SY', ar: 'سوريا', en: 'Syria' },
+    { code: 'PS', ar: 'فلسطين', en: 'Palestine' },
+    { code: 'EG', ar: 'مصر', en: 'Egypt' },
+    { code: 'MA', ar: 'المغرب', en: 'Morocco' },
+    { code: 'DZ', ar: 'الجزائر', en: 'Algeria' },
+    { code: 'TN', ar: 'تونس', en: 'Tunisia' },
+    { code: 'LY', ar: 'ليبيا', en: 'Libya' },
+    { code: 'SD', ar: 'السودان', en: 'Sudan' },
+    { code: 'YE', ar: 'اليمن', en: 'Yemen' },
+    { code: 'MR', ar: 'موريتانيا', en: 'Mauritania' },
+    { code: 'SO', ar: 'الصومال', en: 'Somalia' },
+    { code: 'DJ', ar: 'جيبوتي', en: 'Djibouti' },
+    { code: 'KM', ar: 'جزر القمر', en: 'Comoros' },
+    { code: 'INTL', ar: 'دولة أخرى', en: 'Other Country' }
+];
+
+function getCountryLabel(code) {
+    const found = ARAB_COUNTRIES.find(c => c.code === code);
+    if (!found) return code || 'IQ';
+    return currentLang === 'ar' ? found.ar : found.en;
+}
+
+let currentLang = localStorage.getItem('aura_lang') || 'ar';
+let soundEnabled = localStorage.getItem('aura_sound') !== 'false';
+let myGender = localStorage.getItem('aura_myGender') || null;
+let targetGender = localStorage.getItem('aura_targetGender') || 'all';
+let visibilityPref = localStorage.getItem('aura_visibility') || 'all';
+let myCountry = localStorage.getItem('aura_myCountry') || 'IQ';
+let targetCountry = localStorage.getItem('aura_targetCountry') || 'ALL';
+let myIP = '0.0.0.0';
+let ipVerified = false;
+let myNickname = localStorage.getItem('aura_nickname') || '';
+let interests = [];
+
+// Friends & No-Repeat Match state
+let friendsList = [];
+try { friendsList = JSON.parse(localStorage.getItem('aura_friends_list') || '[]'); } catch (e) { friendsList = []; }
+let recentPartners = [];
+try { recentPartners = JSON.parse(sessionStorage.getItem('aura_recent_partners') || '[]'); } catch (e) { recentPartners = []; }
+let isFriendChat = false;
+let friendRequestSent = false;
+let pendingPrivateInvite = null;
+
+let globalPresenceChannel = null;
+let adminBusChannel = null;
+let roomChannel = null;
+
+let isSearching = false;
+let isConnected = false;
+let currentRoomId = null;
+let currentPartner = { id: null, nickname: 'شريك المحادثة', gender: 'male', country: 'IQ' };
+let currentRoomMessages = []; // kept lightweight (last 40 msgs) for report evidence & admin sync
+let currentReply = null;
+let activeSheetMsgId = null;
+let skipConfirmState = false;
+let typingTimeout = null;
+let lastMsgSentAt = 0;
+let pendingImageFull = null;
+let pendingImageThumb = null;
+let viewOnceInterval = null;
+let logoTapCount = 0;
+let logoTapTimer = null;
+let mediaFilter = 'all';
+
+// Global Platform Settings (synced via DB / LocalStorage)
+let appSettings = {
+    maintenance: false,
+    allow_images: true,
+    force_view_once: false,
+    auto_ban_reports: true,
+    announcement: '',
+    banned_words: 'تطبيق نصب,احتيال'
+};
+
+// Admin Store (Live + Persistent)
+let isAdminAuthenticated = false;
+let inspectedRoomId = null;
+let adminStore = {
+    users: {},     // id -> userObj
+    rooms: {},     // roomId -> { id, u1, u2, messages: [], startedAt, isDemo }
+    reports: [],   // reportObj[]
+    media: []      // mediaObj[]
+};
+
+// ============================================================
+// 4. INITIALIZATION, IP COUNTRY VERIFICATION & VIEWPORT
+// ============================================================
+function mountStaticIcons() {
+    document.getElementById('friends-btn-icon').innerHTML = ICONS.users;
+    document.getElementById('add-friend-icon').innerHTML = ICONS.userPlus;
+    document.getElementById('close-friends-btn').innerHTML = ICONS.x;
+    document.getElementById('sound-btn').innerHTML = soundEnabled ? ICONS.volOn : ICONS.volOff;
+    updateThemeIcon();
+    document.getElementById('admin-header-icon').innerHTML = ICONS.shield;
+    document.getElementById('icon-male-btn').innerHTML = ICONS.male;
+    document.getElementById('icon-female-btn').innerHTML = ICONS.female;
+    document.getElementById('start-btn-icon').innerHTML = ICONS.search;
+    document.getElementById('searching-icon-box').innerHTML = ICONS.search;
+    document.getElementById('report-btn-icon').innerHTML = ICONS.flag;
+    document.getElementById('filters-btn-icon').innerHTML = ICONS.sliders;
+    document.getElementById('skip-btn-icon').innerHTML = ICONS.skip;
+    document.getElementById('attach-img-btn').innerHTML = ICONS.image;
+    document.getElementById('send-msg-btn').innerHTML = ICONS.send;
+    document.getElementById('cancel-reply-btn').innerHTML = ICONS.x;
+    document.getElementById('close-img-modal-btn').innerHTML = ICONS.x;
+    document.getElementById('confirm-img-icon').innerHTML = ICONS.send;
+    document.getElementById('close-viewer-btn').innerHTML = ICONS.x;
+    document.getElementById('close-report-btn').innerHTML = ICONS.x;
+    document.getElementById('close-gate-btn').innerHTML = ICONS.x;
+    document.getElementById('banned-icon-box').innerHTML = ICONS.alert;
+    document.getElementById('maint-icon-box').innerHTML = ICONS.alert;
+    document.getElementById('global-announcement-icon').innerHTML = ICONS.alert;
+}
+
+function populateCountryDropdowns() {
+    const mySel = document.getElementById('my-country-select');
+    const tgtSel = document.getElementById('target-country-select');
+    mySel.innerHTML = '';
+    tgtSel.innerHTML = '';
+
+    ARAB_COUNTRIES.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.code;
+        opt.textContent = currentLang === 'ar' ? c.ar : c.en;
+        mySel.appendChild(opt);
+    });
+    mySel.value = myCountry;
+
+    const allOpt = document.createElement('option');
+    allOpt.value = 'ALL';
+    allOpt.textContent = currentLang === 'ar' ? 'جميع الدول (بدون تقييد)' : 'All Countries';
+    tgtSel.appendChild(allOpt);
+
+    const sameOpt = document.createElement('option');
+    sameOpt.value = 'SAME';
+    sameOpt.textContent = currentLang === 'ar' ? 'نفس دولتي فقط' : 'My Country Only';
+    tgtSel.appendChild(sameOpt);
+
+    ARAB_COUNTRIES.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.code;
+        opt.textContent = currentLang === 'ar' ? c.ar : c.en;
+        tgtSel.appendChild(opt);
+    });
+    tgtSel.value = targetCountry;
+}
+
+function onMyCountryChange() {
+    myCountry = document.getElementById('my-country-select').value;
+    localStorage.setItem('aura_myCountry', myCountry);
+}
+
+function onTargetCountryChange() {
+    targetCountry = document.getElementById('target-country-select').value;
+    localStorage.setItem('aura_targetCountry', targetCountry);
+}
+
+async function verifyCountryByIP() {
+    const badge = document.getElementById('ip-verify-badge');
+    const mySel = document.getElementById('my-country-select');
+
+    const applyDetected = (ip, cc) => {
+        myIP = ip || '0.0.0.0';
+        const known = ARAB_COUNTRIES.some(c => c.code === cc);
+        myCountry = known ? cc : 'INTL';
+        ipVerified = true;
+        localStorage.setItem('aura_myCountry', myCountry);
+        mySel.value = myCountry;
+        mySel.disabled = true; // Lock country to IP-verified country
+        badge.textContent = currentLang === 'ar' ? 'موثق عبر IP ✓' : 'IP Verified ✓';
+        badge.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+
+        // Check IP ban against known banned users
+        const ipBannedUser = Object.values(adminStore.users).find(u => u.is_banned && u.ip_address && u.ip_address === myIP);
+        if (ipBannedUser) {
+            showBannedScreen(ipBannedUser.ban_reason || 'تم حظر هذا الـ IP لمخالفة القوانين.');
+        }
+    };
+
+    try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 3500);
+        const r1 = await fetch('https://ipwho.is/?fields=ip,country_code,success', { signal: ctrl.signal });
+        clearTimeout(tid);
+        const d1 = await r1.json();
+        if (d1 && d1.success && d1.country_code) {
+            applyDetected(d1.ip, d1.country_code.toUpperCase());
+            return;
+        }
+    } catch (e) {}
+
+    try {
+        const ctrl2 = new AbortController();
+        const tid2 = setTimeout(() => ctrl2.abort(), 3500);
+        const r2 = await fetch('https://get.geojs.io/v1/ip/geo.json', { signal: ctrl2.signal });
+        clearTimeout(tid2);
+        const d2 = await r2.json();
+        if (d2 && d2.country_code) {
+            applyDetected(d2.ip, d2.country_code.toUpperCase());
+            return;
+        }
+    } catch (e) {}
+
+    // Graceful fallback if offline or adblocker blocks geo API
+    ipVerified = false;
+    mySel.disabled = false;
+    badge.textContent = currentLang === 'ar' ? 'اختيار يدوي' : 'Manual';
+    badge.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400';
+}
+
+// Keep chat pinned cleanly above mobile soft keyboard
+if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+        const shell = document.getElementById('app-shell');
+        shell.style.height = window.visualViewport.height + 'px';
+        const area = document.getElementById('messages-area');
+        if (area && isConnected) area.scrollTop = area.scrollHeight;
+    });
+}
+
+// Secret Admin Shortcut: Ctrl + Shift + A
+document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        openAdminGate();
+    }
+});
+
+(async function initApp() {
+    if (localStorage.getItem('aura_theme') === 'light') {
+        document.documentElement.classList.remove('dark');
+    }
+    mountStaticIcons();
+    populateCountryDropdowns();
+    updateFriendsBadge();
+    applyLanguage(currentLang);
+
+    document.getElementById('nickname-input').value = myNickname;
+    if (myGender) selectMyGender(myGender);
+    selectTargetGender(targetGender);
+    selectVisibility(visibilityPref);
+
+    document.getElementById('mode-pill').textContent = isSupabaseConfigured ? 'Live Cloud' : 'Demo Mode';
+
+    if (isSupabaseConfigured) {
+        await loadCloudSettings();
+        await verifyCountryByIP();
+        await syncMyUserRecord('online');
+        connectGlobalPresence();
+    } else {
+        seedDemoWorld();
+        loadLocalSettings();
+        await verifyCountryByIP();
+        if (myGender) syncMyUserRecord('online');
+        connectLocalPresence();
+    }
+
+    // Secret URL shortcut ?admin=1
+    if (new URLSearchParams(window.location.search).get('admin') === '1') {
+        openAdminGate();
+    }
+})();
+
+// ============================================================
+// 5. PREFERENCES, THEME, SOUND & LANGUAGE
+// ============================================================
+function toggleTheme() {
+    document.documentElement.classList.toggle('dark');
+    const isDark = document.documentElement.classList.contains('dark');
+    localStorage.setItem('aura_theme', isDark ? 'dark' : 'light');
+    updateThemeIcon();
+}
+
+function updateThemeIcon() {
+    const isDark = document.documentElement.classList.contains('dark');
+    document.getElementById('theme-btn').innerHTML = isDark ? ICONS.sun : ICONS.moon;
+}
+
+function toggleSound() {
+    soundEnabled = !soundEnabled;
+    localStorage.setItem('aura_sound', soundEnabled ? 'true' : 'false');
+    document.getElementById('sound-btn').innerHTML = soundEnabled ? ICONS.volOn : ICONS.volOff;
+}
+
+function playTone(type) {
+    if (!soundEnabled) return;
+    try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        if (type === 'msg') {
+            osc.frequency.setValueAtTime(620, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(840, ctx.currentTime + 0.07);
+            gain.gain.setValueAtTime(0.05, ctx.currentTime);
+            osc.start(); osc.stop(ctx.currentTime + 0.08);
+        } else if (type === 'match') {
+            osc.frequency.setValueAtTime(480, ctx.currentTime);
+            osc.frequency.setValueAtTime(720, ctx.currentTime + 0.09);
+            gain.gain.setValueAtTime(0.07, ctx.currentTime);
+            osc.start(); osc.stop(ctx.currentTime + 0.2);
+        }
+    } catch (e) {}
+}
+
+function showToast(text) {
+    const box = document.getElementById('toast-box');
+    const msg = document.getElementById('toast-msg');
+    msg.textContent = text;
+    box.classList.remove('hidden');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => box.classList.add('hidden'), 2600);
+}
+
+function selectMyGender(g) {
+    myGender = g;
+    localStorage.setItem('aura_myGender', g);
+    document.getElementById('gender-required-hint').classList.add('hidden');
+
+    const mBtn = document.getElementById('btn-gender-male');
+    const fBtn = document.getElementById('btn-gender-female');
+    const base = 'h-11 px-3 rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition ';
+    mBtn.className = base + (g === 'male'
+        ? 'border-blue-500 bg-blue-500/10 text-blue-600 dark:text-blue-400'
+        : 'border-zinc-200 dark:border-borderline bg-zinc-50 dark:bg-elevated opacity-70');
+    fBtn.className = base + (g === 'female'
+        ? 'border-pink-500 bg-pink-500/10 text-pink-600 dark:text-pink-400'
+        : 'border-zinc-200 dark:border-borderline bg-zinc-50 dark:bg-elevated opacity-70');
+}
+
+function selectTargetGender(t) {
+    targetGender = t;
+    localStorage.setItem('aura_targetGender', t);
+    ['all', 'female', 'male'].forEach(opt => {
+        const btn = document.getElementById('target-' + opt);
+        btn.className = 'h-10 rounded-xl text-xs font-semibold border transition ' + (opt === t
+            ? 'border-blue-600 bg-brand text-white'
+            : 'border-zinc-200 dark:border-borderline bg-zinc-50 dark:bg-elevated hover:border-zinc-400');
+    });
+}
+
+function selectVisibility(v) {
+    visibilityPref = v;
+    localStorage.setItem('aura_visibility', v);
+    ['all', 'female', 'male'].forEach(opt => {
+        const btn = document.getElementById('vis-' + opt);
+        btn.className = 'h-10 rounded-xl text-xs font-semibold border transition ' + (opt === v
+            ? 'border-emerald-600 bg-emerald-600 text-white'
+            : 'border-zinc-200 dark:border-borderline bg-zinc-50 dark:bg-elevated hover:border-zinc-400');
+    });
+}
+
+// ============================================================
+// 6. INTERESTS
+// ============================================================
+document.getElementById('interest-input').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') addInterestFromInput();
+});
+
+function addInterestFromInput() {
+    const input = document.getElementById('interest-input');
+    const val = input.value.trim().replace(/[<>"'&]/g, '');
+    if (val && !interests.includes(val) && interests.length < 5) {
+        interests.push(val);
+        renderInterests();
+    }
+    input.value = '';
+}
+
+function toggleQuickTag(tag) {
+    if (interests.includes(tag)) interests = interests.filter(t => t !== tag);
+    else if (interests.length < 5) interests.push(tag);
+    renderInterests();
+}
+
+function renderInterests() {
+    const container = document.getElementById('selected-tags');
+    container.innerHTML = '';
+    interests.forEach(tag => {
+        const span = document.createElement('span');
+        span.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand/15 text-blue-500 text-[11px] font-semibold';
+        span.textContent = '#' + tag + ' ';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = '×';
+        btn.className = 'hover:text-rose-500 px-0.5';
+        btn.onclick = () => toggleQuickTag(tag);
+        span.appendChild(btn);
+        container.appendChild(span);
+    });
+}
+
+// ============================================================
+// 7. GLOBAL PRESENCE, SETTINGS & USER REGISTRATION
+// ============================================================
+function getEffectiveNickname() {
+    const raw = document.getElementById('nickname-input').value.trim();
+    myNickname = raw;
+    localStorage.setItem('aura_nickname', raw);
+    return raw || ('عضو #' + myId.slice(-4));
+}
+
+function applyGlobalSettingsUI() {
+    // Announcement bar
+    const annBar = document.getElementById('global-announcement-bar');
+    const annText = document.getElementById('global-announcement-text');
+    if (appSettings.announcement && appSettings.announcement.trim()) {
+        annText.textContent = appSettings.announcement.trim();
+        annBar.classList.remove('hidden');
+    } else {
+        annBar.classList.add('hidden');
+    }
+
+    // Image button state
+    const attachBtn = document.getElementById('attach-img-btn');
+    if (!appSettings.allow_images || (adminStore.users[myId]?.images_blocked)) {
+        attachBtn.classList.add('opacity-40');
+    } else {
+        attachBtn.classList.remove('opacity-40');
+    }
+
+    // View once forced
+    const voCheck = document.getElementById('view-once-checkbox');
+    if (appSettings.force_view_once) {
+        voCheck.checked = true;
+        voCheck.disabled = true;
+    } else {
+        voCheck.disabled = false;
+    }
+
+    // Maintenance screen (does not block Admin panel)
+    const me = adminStore.users[myId];
+    if (me?.is_banned) {
+        showBannedScreen(me.ban_reason);
+        return;
+    }
+    if (appSettings.maintenance && !isAdminAuthenticated) {
+        switchScreen('maintenance');
+    } else if (!document.getElementById('maintenance-screen').classList.contains('hidden')) {
+        switchScreen('lobby');
+    }
+}
+
+function showBannedScreen(reason) {
+    if (isConnected) exitToLobby(true);
+    if (isSearching) cancelSearch();
+    document.getElementById('banned-reason-text').textContent = reason || 'تم حظر هذا الحساب لمخالفة قواعد الاستخدام الآمن.';
+    document.getElementById('banned-uid-display').textContent = myId;
+    switchScreen('banned');
+}
+
+async function syncMyUserRecord(status) {
+    const nick = getEffectiveNickname();
+    const record = {
+        id: myId,
+        nickname: nick,
+        gender: myGender || 'male',
+        country: myCountry,
+        ip_address: myIP,
+        ip_verified: ipVerified,
+        status: status,
+        device: deviceInfo,
+        is_banned: adminStore.users[myId]?.is_banned || false,
+        ban_reason: adminStore.users[myId]?.ban_reason || '',
+        images_blocked: adminStore.users[myId]?.images_blocked || false,
+        report_count: adminStore.users[myId]?.report_count || 0,
+        created_at: adminStore.users[myId]?.created_at || new Date().toISOString(),
+        last_seen: new Date().toISOString()
+    };
+    adminStore.users[myId] = record;
+
+    if (sb) {
+        if (myIP && myIP !== '0.0.0.0') {
+            const { data: ipBanned } = await sb.from('aura_users').select('ban_reason').eq('ip_address', myIP).eq('is_banned', true).limit(1);
+            if (ipBanned && ipBanned.length > 0) {
+                adminStore.users[myId].is_banned = true;
+                adminStore.users[myId].ban_reason = ipBanned[0].ban_reason;
+                showBannedScreen(ipBanned[0].ban_reason);
+                return;
+            }
+        }
+        const { data: existing } = await sb.from('aura_users').select('*').eq('id', myId).maybeSingle();
+        if (existing) {
+            adminStore.users[myId] = {
+                ...record, ...existing,
+                nickname: nick,
+                gender: myGender || existing.gender,
+                country: myCountry,
+                ip_address: myIP,
+                ip_verified: ipVerified,
+                status,
+                last_seen: record.last_seen
+            };
+            await sb.from('aura_users').update({
+                nickname: nick,
+                gender: myGender || existing.gender,
+                country: myCountry,
+                ip_address: myIP,
+                ip_verified: ipVerified,
+                status,
+                device: deviceInfo,
+                last_seen: record.last_seen
+            }).eq('id', myId);
+        } else {
+            await sb.from('aura_users').upsert(record);
+        }
+        applyGlobalSettingsUI();
+    } else {
+        saveDemoStore();
+    }
+}
+
+async function loadCloudSettings() {
+    if (!sb) return;
+    const { data } = await sb.from('aura_settings').select('*').eq('id', 1).maybeSingle();
+    if (data) appSettings = { ...appSettings, ...data };
+    applyGlobalSettingsUI();
+}
+
+function connectGlobalPresence() {
+    if (!sb) return;
+    globalPresenceChannel = sb.channel('aura_global_presence', {
+        config: { presence: { key: myId } }
+    });
+
+    globalPresenceChannel
+        .on('presence', { event: 'sync' }, () => {
+            const state = globalPresenceChannel.presenceState();
+            const keys = Object.keys(state);
+            document.getElementById('header-online-count').textContent = keys.length;
+
+            // Update admin live users view from presence
+            keys.forEach(uid => {
+                const p = state[uid][0];
+                if (!p) return;
+                adminStore.users[uid] = {
+                    ...(adminStore.users[uid] || {}),
+                    id: uid,
+                    nickname: p.nickname || uid,
+                    gender: p.gender || 'male',
+                    country: p.country || 'IQ',
+                    ip_address: p.ip || adminStore.users[uid]?.ip_address || '',
+                    ip_verified: p.ipVerified ?? adminStore.users[uid]?.ip_verified ?? false,
+                    status: p.status || 'online',
+                    device: p.device || 'Web',
+                    roomId: p.roomId || null,
+                    last_seen: new Date().toISOString()
+                };
+            });
+
+            // Rebuild live rooms map from presence
+            const activeRooms = {};
+            keys.forEach(uid => {
+                const p = state[uid][0];
+                if (p?.status === 'chatting' && p.roomId) {
+                    if (!activeRooms[p.roomId]) {
+                        const prevMsgs = adminStore.rooms[p.roomId]?.messages || [];
+                        activeRooms[p.roomId] = { id: p.roomId, u1: null, u2: null, messages: prevMsgs, startedAt: p.roomStartedAt || Date.now(), isDemo: false };
+                    }
+                    const r = activeRooms[p.roomId];
+                    const uObj = { id: uid, nickname: p.nickname, gender: p.gender, country: p.country || 'IQ' };
+                    if (!r.u1) r.u1 = uObj;
+                    else if (r.u1.id !== uid) r.u2 = uObj;
+                }
+            });
+            adminStore.rooms = activeRooms;
+
+            // Matchmaking evaluation if searching
+            if (isSearching && !isConnected) {
+                evaluateMatchmakingCandidates(state);
+            }
+
+            if (isAdminOpen()) renderAdminActiveTab();
+            if (!document.getElementById('friends-modal').classList.contains('hidden')) renderFriendsList();
+        })
+        .on('broadcast', { event: 'match_found' }, ({ payload }) => {
+            if (payload.target === myId && isSearching && !isConnected) {
+                enterChatRoom(payload.roomId, payload.sharedTags || [], {
+                    id: payload.fromId,
+                    nickname: payload.fromName,
+                    gender: payload.fromGender,
+                    country: payload.fromCountry || 'IQ'
+                }, false, false);
+            }
+        })
+        .on('broadcast', { event: 'private_chat_invite' }, ({ payload }) => {
+            if (payload.target === myId) {
+                showPrivateInviteBanner(payload);
+            }
+        })
+        .subscribe(async (status) => {
+            if (status === 'SUBSCRIBED') {
+                await trackMyPresence('online');
+            }
+        });
+
+    // Admin Control & Stream Bus
+    adminBusChannel = sb.channel('aura_admin_bus')
+        .on('broadcast', { event: 'settings_update' }, ({ payload }) => {
+            appSettings = { ...appSettings, ...payload };
+            applyGlobalSettingsUI();
+            if (isAdminOpen()) syncSettingsToInputs();
+        })
+        .on('broadcast', { event: 'admin_cmd' }, ({ payload }) => {
+            handleIncomingAdminCommand(payload);
+        })
+        .on('broadcast', { event: 'request_room_snapshot' }, ({ payload }) => {
+            if (isConnected && currentRoomId === payload.roomId && adminBusChannel) {
+                adminBusChannel.send({
+                    type: 'broadcast',
+                    event: 'room_snapshot',
+                    payload: { roomId: currentRoomId, messages: currentRoomMessages.slice(-25) }
+                });
+            }
+        })
+        .on('broadcast', { event: 'room_snapshot' }, ({ payload }) => {
+            if (!isAdminAuthenticated || !adminStore.rooms[payload.roomId]) return;
+            if (adminStore.rooms[payload.roomId].messages.length === 0 && Array.isArray(payload.messages)) {
+                adminStore.rooms[payload.roomId].messages = payload.messages;
+                if (inspectedRoomId === payload.roomId) inspectRoom(payload.roomId);
+            }
+        })
+        .on('broadcast', { event: 'live_stream' }, ({ payload }) => {
+            if (!isAdminAuthenticated) return;
+            if (!adminStore.rooms[payload.roomId]) {
+                adminStore.rooms[payload.roomId] = { id: payload.roomId, u1: null, u2: null, messages: [], startedAt: Date.now() };
+            }
+            adminStore.rooms[payload.roomId].messages.push(payload.msg);
+            if (inspectedRoomId === payload.roomId) appendMessageToInspector(payload.msg);
+        })
+        .on('broadcast', { event: 'new_report' }, ({ payload }) => {
+            if (isAdminAuthenticated) {
+                adminStore.reports.unshift(payload);
+                renderAdminActiveTab();
+                showToast('بلاغ جديد وارد!');
+            }
+        })
+        .on('broadcast', { event: 'new_media' }, ({ payload }) => {
+            if (isAdminAuthenticated) {
+                adminStore.media.unshift(payload);
+                renderAdminActiveTab();
+            }
+        })
+        .subscribe();
+}
+
+async function trackMyPresence(status, extra = {}) {
+    if (!globalPresenceChannel) return;
+    await globalPresenceChannel.track({
+        nickname: getEffectiveNickname(),
+        gender: myGender || 'male',
+        country: myCountry,
+        targetCountry: targetCountry,
+        ip: myIP,
+        ipVerified,
+        status,
+        target: targetGender,
+        visibility: visibilityPref,
+        interests,
+        device: deviceInfo,
+        roomId: currentRoomId,
+        ...extra
+    });
+}
+
+// ============================================================
+// 8. DETERMINISTIC MATCHMAKING ENGINE (NO-REPEAT + COUNTRY)
+// ============================================================
+function recordRecentPartner(partnerId) {
+    if (!partnerId) return;
+    recentPartners = recentPartners.filter(id => id !== partnerId);
+    recentPartners.push(partnerId);
+    if (recentPartners.length > 10) recentPartners.shift();
+    try { sessionStorage.setItem('aura_recent_partners', JSON.stringify(recentPartners)); } catch (e) {}
+}
+
+function resolveCountryPref(pref, ownCountry) {
+    if (!pref || pref === 'ALL') return 'ALL';
+    if (pref === 'SAME') return ownCountry;
+    return pref;
+}
+
+function isCompatibleMatch(me, other) {
+    const matchesMyTarget = (me.target === 'all') || (me.target === other.gender);
+    const matchesOtherTarget = (other.target === 'all') || (other.target === me.gender);
+    const allowedByMyVis = (me.visibility === 'all') || (me.visibility === other.gender);
+    const allowedByOtherVis = (other.visibility === 'all') || (other.visibility === me.gender);
+
+    const myWantedCountry = resolveCountryPref(me.targetCountry, me.country);
+    const otherWantedCountry = resolveCountryPref(other.targetCountry, other.country);
+    const matchesMyCountry = (myWantedCountry === 'ALL') || (myWantedCountry === other.country);
+    const matchesOtherCountry = (otherWantedCountry === 'ALL') || (otherWantedCountry === me.country);
+
+    return matchesMyTarget && matchesOtherTarget && allowedByMyVis && allowedByOtherVis && matchesMyCountry && matchesOtherCountry;
+}
+
+function evaluateMatchmakingCandidates(presenceState) {
+    const myProfile = {
+        gender: myGender,
+        target: targetGender,
+        visibility: visibilityPref,
+        country: myCountry,
+        targetCountry: targetCountry,
+        interests
+    };
+    const allCompatible = [];
+    for (const uid in presenceState) {
+        const u = presenceState[uid][0];
+        if (uid !== myId && u?.status === 'searching' && isCompatibleMatch(myProfile, u)) {
+            allCompatible.push({ id: uid, ...u });
+        }
+    }
+    if (allCompatible.length === 0) return;
+
+    // No-Repeat Match: filter out last 10 partners first; fallback only if none left
+    const freshCandidates = allCompatible.filter(c => !recentPartners.includes(c.id));
+    const pool = freshCandidates.length > 0 ? freshCandidates : allCompatible;
+
+    let best = pool[0];
+    let bestShared = [];
+    for (const c of pool) {
+        const common = (c.interests || []).filter(t => interests.includes(t));
+        if (common.length > bestShared.length) {
+            best = c;
+            bestShared = common;
+        }
+    }
+
+    if (myId < best.id) {
+        const roomId = `room_${myId}_${best.id}`;
+        globalPresenceChannel.send({
+            type: 'broadcast',
+            event: 'match_found',
+            payload: {
+                target: best.id,
+                fromId: myId,
+                fromName: getEffectiveNickname(),
+                fromGender: myGender,
+                fromCountry: myCountry,
+                roomId,
+                sharedTags: bestShared
+            }
+        });
+        enterChatRoom(roomId, bestShared, {
+            id: best.id,
+            nickname: best.nickname || 'شريك',
+            gender: best.gender,
+            country: best.country || 'IQ'
+        }, false, false);
+    }
+}
+
+async function startMatchmaking() {
+    if (adminStore.users[myId]?.is_banned) {
+        showBannedScreen(adminStore.users[myId].ban_reason);
+        return;
+    }
+    if (appSettings.maintenance) {
+        switchScreen('maintenance');
+        return;
+    }
+    if (!myGender) {
+        document.getElementById('gender-required-hint').classList.remove('hidden');
+        return;
+    }
+
+    await syncMyUserRecord('searching');
+    switchScreen('searching');
+    isSearching = true;
+    isConnected = false;
+
+    const targetText = targetGender === 'all' ? 'الجميع' : (targetGender === 'female' ? 'بنات فقط' : 'شباب فقط');
+    const cLabel = targetCountry === 'ALL' ? 'كل الدول' : (targetCountry === 'SAME' ? getCountryLabel(myCountry) : getCountryLabel(targetCountry));
+    document.getElementById('searching-filter-summary').textContent = `${targetText} • ${cLabel}`;
+
+    if (isSupabaseConfigured) {
+        await trackMyPresence('searching');
+        if (globalPresenceChannel) {
+            evaluateMatchmakingCandidates(globalPresenceChannel.presenceState());
+        }
+    } else {
+        if (localBus) {
+            localBus.postMessage({
+                type: 'searching',
+                user: {
+                    id: myId,
+                    nickname: getEffectiveNickname(),
+                    gender: myGender,
+                    target: targetGender,
+                    visibility: visibilityPref,
+                    country: myCountry,
+                    targetCountry: targetCountry,
+                    interests
+                }
+            });
+        }
+        setTimeout(() => {
+            if (!isSearching || isConnected) return;
+            const pGender = targetGender === 'all' ? (Math.random() > 0.45 ? 'female' : 'male') : targetGender;
+            const pCountry = targetCountry === 'ALL'
+                ? ['IQ', 'SA', 'EG', 'AE', 'JO', 'KW', 'MA'][Math.floor(Math.random() * 7)]
+                : (targetCountry === 'SAME' ? myCountry : targetCountry);
+            const demoNamesMale = ['حسين', 'مصطفى', 'كرار', 'أحمد', 'زين', 'يوسف', 'عمر', 'حسن', 'سيف', 'باسم', 'علي'];
+            const demoNamesFemale = ['نور', 'مريم', 'زهراء', 'تبارك', 'سارة', 'ريم', 'فاطمة', 'شهد', 'ليلى', 'هند', 'آية'];
+            const allNames = pGender === 'female' ? demoNamesFemale : demoNamesMale;
+            const freshNames = allNames.filter(n => !recentPartners.includes('DEMO_' + n));
+            const namePool = freshNames.length > 0 ? freshNames : allNames;
+            const pName = namePool[Math.floor(Math.random() * namePool.length)];
+            const partnerId = 'DEMO_' + pName;
+            const shared = interests.length ? [interests[0]] : [];
+            enterChatRoom('room_demo_' + Date.now(), shared, { id: partnerId, nickname: pName, gender: pGender, country: pCountry }, true, false);
+        }, 900);
+    }
+}
+
+async function cancelSearch() {
+    isSearching = false;
+    await syncMyUserRecord('online');
+    if (isSupabaseConfigured) await trackMyPresence('online');
+    switchScreen('lobby');
+}
+
+async function exitToLobby(silent = false) {
+    if (roomChannel) {
+        if (!silent) roomChannel.send({ type: 'broadcast', event: 'partner_left', payload: { sender: myId } });
+        sb.removeChannel(roomChannel);
+        roomChannel = null;
+    } else if (localBus && currentRoomId && !silent) {
+        localBus.postMessage({ type: 'partner_left', roomId: currentRoomId, sender: myId });
+    }
+    isConnected = false;
+    isSearching = false;
+    isFriendChat = false;
+    currentRoomId = null;
+    await syncMyUserRecord('online');
+    if (isSupabaseConfigured) await trackMyPresence('online');
+    switchScreen('lobby');
+}
+
+function enterChatRoom(roomId, sharedTags, partner, isDemo = false, isPrivateFriend = false) {
+    isSearching = false;
+    isConnected = true;
+    isFriendChat = isPrivateFriend;
+    friendRequestSent = false;
+    currentRoomId = roomId;
+    currentPartner = partner;
+    currentRoomMessages = [];
+    skipConfirmState = false;
+    resetSkipButton();
+    document.getElementById('friend-request-bar').classList.add('hidden');
+
+    if (!isPrivateFriend && partner?.id) {
+        recordRecentPartner(partner.id);
+    }
+
+    switchScreen('chat');
+    playTone('match');
+
+    document.getElementById('partner-name-label').textContent = partner.nickname || 'شريك المحادثة';
+    const badge = document.getElementById('partner-gender-badge');
+    if (partner.gender === 'female') {
+        badge.textContent = currentLang === 'ar' ? 'فتاة' : 'Girl';
+        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-md bg-pink-500/15 text-pink-500 shrink-0';
+    } else {
+        badge.textContent = currentLang === 'ar' ? 'شاب' : 'Guy';
+        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-500 shrink-0';
+    }
+    document.getElementById('partner-country-badge').textContent = getCountryLabel(partner.country || 'IQ');
+    updateAddFriendButtonState();
+
+    const area = document.getElementById('messages-area');
+    area.innerHTML = '';
+
+    const sysCard = document.createElement('div');
+    sysCard.className = 'text-center my-3';
+    const inner = document.createElement('div');
+    inner.className = 'inline-block bg-zinc-100 dark:bg-surface border border-zinc-200 dark:border-borderline rounded-xl px-4 py-2.5 text-xs text-zinc-600 dark:text-zinc-300';
+    if (isPrivateFriend) {
+        inner.textContent = currentLang === 'ar'
+            ? `غرفة خاصة مع صديقك ${partner.nickname} (${getCountryLabel(partner.country || 'IQ')})`
+            : `Private room with friend ${partner.nickname}`;
+    } else {
+        inner.textContent = currentLang === 'ar'
+            ? `تم ربطك مع ${partner.nickname || 'شريك جديد'} (${getCountryLabel(partner.country || 'IQ')})${sharedTags.length ? ' • اهتمامات: #' + sharedTags.join(' #') : ''}`
+            : `Connected with ${partner.nickname || 'Stranger'} (${getCountryLabel(partner.country || 'IQ')})${sharedTags.length ? ' • #' + sharedTags.join(' #') : ''}`;
+    }
+    sysCard.appendChild(inner);
+    area.appendChild(sysCard);
+
+    adminStore.rooms[roomId] = {
+        id: roomId,
+        u1: { id: myId, nickname: getEffectiveNickname(), gender: myGender, country: myCountry },
+        u2: { id: partner.id, nickname: partner.nickname, gender: partner.gender, country: partner.country || 'IQ' },
+        messages: [],
+        startedAt: Date.now(),
+        isDemo
+    };
+    if (!adminStore.users[partner.id]) {
+        adminStore.users[partner.id] = {
+            id: partner.id, nickname: partner.nickname, gender: partner.gender,
+            country: partner.country || 'IQ', ip_address: 'Sim', ip_verified: true,
+            status: 'chatting', device: 'Mobile', is_banned: false, report_count: 0,
+            created_at: new Date().toISOString(), last_seen: new Date().toISOString()
+        };
+    }
+
+    if (isSupabaseConfigured) {
+        trackMyPresence('chatting', { roomStartedAt: Date.now() });
+        subscribeRoomChannel(roomId);
+    } else if (isDemo) {
+        setTimeout(() => {
+            if (!isConnected || currentRoomId !== roomId) return;
+            const greet = isPrivateFriend
+                ? 'هلا صديقي! شلونك اليوم؟'
+                : (partner.gender === 'female' ? 'هلو، شلونك؟' : 'هلا والله، شلون الأمور؟');
+            receiveMessage({ id: 'm_' + Date.now(), sender: partner.id, senderName: partner.nickname, type: 'text', text: greet, ts: Date.now() });
+        }, 700);
+    }
+}
+
+function subscribeRoomChannel(roomId) {
+    if (roomChannel) sb.removeChannel(roomChannel);
+    roomChannel = sb.channel(roomId)
+        .on('broadcast', { event: 'chat_msg' }, ({ payload }) => {
+            if (payload.sender !== myId) {
+                document.getElementById('typing-indicator').classList.add('hidden');
+                receiveMessage(payload);
+            }
+        })
+        .on('broadcast', { event: 'admin_notice' }, ({ payload }) => {
+            receiveMessage({ id: 'adm_' + Date.now(), sender: 'ADMIN', senderName: 'إدارة المنصة', type: 'admin', text: payload.text, ts: Date.now() });
+        })
+        .on('broadcast', { event: 'typing' }, ({ payload }) => {
+            if (payload.sender !== myId) {
+                const ind = document.getElementById('typing-indicator');
+                ind.classList.remove('hidden');
+                clearTimeout(typingTimeout);
+                typingTimeout = setTimeout(() => ind.classList.add('hidden'), 2200);
+            }
+        })
+        .on('broadcast', { event: 'reaction' }, ({ payload }) => {
+            if (payload.sender !== myId) applyReactionToDOM(payload.msgId, payload.emoji);
+        })
+        .on('broadcast', { event: 'friend_request' }, ({ payload }) => {
+            if (payload.sender !== myId) handleIncomingFriendRequest(payload);
+        })
+        .on('broadcast', { event: 'friend_accept' }, ({ payload }) => {
+            if (payload.sender !== myId) handleFriendAccepted(payload);
+        })
+        .on('broadcast', { event: 'partner_left' }, ({ payload }) => {
+            if (payload.sender !== myId) handlePartnerDisconnected(payload.reason);
+        })
+        .subscribe();
+}
+
+// ============================================================
+// 8B. FRIENDS & PRIVATE ROOMS SYSTEM
+// ============================================================
+function saveFriendsList() {
+    try { localStorage.setItem('aura_friends_list', JSON.stringify(friendsList)); } catch (e) {}
+    updateFriendsBadge();
+}
+
+function updateFriendsBadge() {
+    const el = document.getElementById('friends-count-badge');
+    if (el) el.textContent = friendsList.length;
+}
+
+function isPartnerFriend(partnerId) {
+    return friendsList.some(f => f.id === partnerId);
+}
+
+function updateAddFriendButtonState() {
+    const btn = document.getElementById('add-friend-btn');
+    const txt = document.getElementById('add-friend-text');
+    if (!btn || !txt) return;
+    if (isPartnerFriend(currentPartner.id)) {
+        btn.disabled = true;
+        btn.className = 'h-8 px-2.5 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-semibold flex items-center gap-1';
+        txt.textContent = currentLang === 'ar' ? 'صديق ✓' : 'Friend ✓';
+    } else if (friendRequestSent) {
+        btn.disabled = true;
+        btn.className = 'h-8 px-2.5 rounded-lg bg-zinc-200 dark:bg-elevated text-zinc-500 text-xs font-semibold flex items-center gap-1';
+        txt.textContent = currentLang === 'ar' ? 'تم الطلب' : 'Sent';
+    } else {
+        btn.disabled = false;
+        btn.className = 'h-8 px-2.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-600 hover:text-white text-xs font-semibold flex items-center gap-1 transition';
+        txt.textContent = currentLang === 'ar' ? 'إضافة صديق' : 'Add Friend';
+    }
+}
+
+function sendFriendRequest() {
+    if (!isConnected || !currentPartner?.id || isPartnerFriend(currentPartner.id) || friendRequestSent) return;
+    friendRequestSent = true;
+    updateAddFriendButtonState();
+    const info = { sender: myId, nickname: getEffectiveNickname(), gender: myGender || 'male', country: myCountry };
+
+    if (roomChannel) {
+        roomChannel.send({ type: 'broadcast', event: 'friend_request', payload: info });
+        showToast('تم إرسال طلب الصداقة');
+    } else if (localBus && !adminStore.rooms[currentRoomId]?.isDemo) {
+        localBus.postMessage({ type: 'friend_request', roomId: currentRoomId, payload: info });
+        showToast('تم إرسال طلب الصداقة');
+    } else {
+        // Demo Mode simulation: partner accepts after 1s
+        showToast('تم إرسال طلب الصداقة...');
+        const pSnap = { ...currentPartner };
+        setTimeout(() => {
+            if (isConnected && currentPartner.id === pSnap.id) {
+                handleFriendAccepted({ sender: pSnap.id, nickname: pSnap.nickname, gender: pSnap.gender, country: pSnap.country });
+            }
+        }, 1000);
+    }
+}
+
+function handleIncomingFriendRequest(payload) {
+    if (isPartnerFriend(payload.sender)) return;
+    currentPartner = {
+        ...currentPartner,
+        id: payload.sender,
+        nickname: payload.nickname || currentPartner.nickname,
+        gender: payload.gender || currentPartner.gender,
+        country: payload.country || currentPartner.country
+    };
+    document.getElementById('friend-request-text').textContent = currentLang === 'ar'
+        ? `يريد ${currentPartner.nickname} إضافتك كصديق`
+        : `${currentPartner.nickname} wants to add you as a friend`;
+    document.getElementById('friend-request-bar').classList.remove('hidden');
+}
+
+function respondFriendRequest(accepted) {
+    document.getElementById('friend-request-bar').classList.add('hidden');
+    if (!accepted) return;
+    const myInfo = { sender: myId, nickname: getEffectiveNickname(), gender: myGender || 'male', country: myCountry };
+    saveFriendRecord({ id: currentPartner.id, nickname: currentPartner.nickname, gender: currentPartner.gender, country: currentPartner.country });
+    if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'friend_accept', payload: myInfo });
+    else if (localBus) localBus.postMessage({ type: 'friend_accept', roomId: currentRoomId, payload: myInfo });
+    updateAddFriendButtonState();
+    showToast('تمت إضافة الصديق بنجاح!');
+}
+
+function handleFriendAccepted(payload) {
+    saveFriendRecord({
+        id: payload.sender,
+        nickname: payload.nickname || currentPartner.nickname,
+        gender: payload.gender || currentPartner.gender,
+        country: payload.country || currentPartner.country
+    });
+    updateAddFriendButtonState();
+    showToast(`وافق ${payload.nickname || 'شريكك'} على الصداقة! يمكنك مراسلته من قائمة الأصدقاء.`);
+}
+
+function saveFriendRecord(friend) {
+    if (!friend?.id || friend.id === myId) return;
+    const pair = [myId, friend.id].sort();
+    const entry = {
+        id: friend.id,
+        nickname: friend.nickname || 'صديق',
+        gender: friend.gender || 'male',
+        country: friend.country || 'IQ',
+        roomKey: `friend_${pair[0]}_${pair[1]}`,
+        addedAt: Date.now()
+    };
+    const idx = friendsList.findIndex(f => f.id === friend.id);
+    if (idx >= 0) friendsList[idx] = { ...friendsList[idx], ...entry };
+    else friendsList.unshift(entry);
+    saveFriendsList();
+}
+
+function openFriendsModal() {
+    document.getElementById('my-friend-code-val').textContent = myId;
+    document.getElementById('add-friend-code-input').value = '';
+    renderFriendsList();
+    document.getElementById('friends-modal').classList.remove('hidden');
+}
+
+function closeFriendsModal() {
+    document.getElementById('friends-modal').classList.add('hidden');
+}
+
+function copyMyFriendCode() {
+    navigator.clipboard.writeText(myId);
+    showToast('تم نسخ كود الصداقة الخاص بك');
+}
+
+function addFriendByCode() {
+    const code = document.getElementById('add-friend-code-input').value.trim().toUpperCase();
+    if (!code || code === myId) {
+        showToast('يرجى إدخال كود صديق صحيح');
+        return;
+    }
+    const known = adminStore.users[code];
+    saveFriendRecord({
+        id: code,
+        nickname: known?.nickname || ('صديق #' + code.slice(-4)),
+        gender: known?.gender || 'male',
+        country: known?.country || 'IQ'
+    });
+    document.getElementById('add-friend-code-input').value = '';
+    renderFriendsList();
+    showToast('تمت إضافة الصديق إلى قائمتك');
+}
+
+function removeFriend(fid) {
+    friendsList = friendsList.filter(f => f.id !== fid);
+    saveFriendsList();
+    renderFriendsList();
+}
+
+function isFriendOnline(fid) {
+    if (globalPresenceChannel) {
+        const st = globalPresenceChannel.presenceState();
+        if (st[fid] && st[fid].length > 0) return true;
+    }
+    const u = adminStore.users[fid];
+    return !!(u && (u.status === 'online' || u.status === 'searching' || u.status === 'chatting'));
+}
+
+function renderFriendsList() {
+    const box = document.getElementById('friends-list-container');
+    box.innerHTML = '';
+    if (friendsList.length === 0) {
+        box.innerHTML = '<div class="p-6 text-center text-xs text-zinc-500 bg-zinc-50 dark:bg-elevated rounded-xl">لا يوجد أصدقاء بعد. أضف شريكاً من داخل المحادثة أو عبر الكود أعلاه.</div>';
+        return;
+    }
+
+    friendsList.forEach(f => {
+        const online = isFriendOnline(f.id);
+        const row = document.createElement('div');
+        row.className = 'p-3 rounded-xl bg-zinc-50 dark:bg-elevated border border-zinc-200 dark:border-borderline flex items-center justify-between gap-2';
+
+        const left = document.createElement('div');
+        left.className = 'min-w-0';
+        const gText = f.gender === 'female' ? 'بنت' : 'ولد';
+        left.innerHTML = `
+            <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full ${online ? 'bg-emerald-500' : 'bg-zinc-400'} shrink-0"></span>
+                <span class="text-xs font-bold truncate">${escapeHTML(f.nickname)}</span>
+                <span class="text-[10px] text-zinc-400">(${gText} • ${escapeHTML(getCountryLabel(f.country))})</span>
+            </div>
+            <p class="text-[10px] text-zinc-400 font-mono mt-0.5">${escapeHTML(f.id)} • ${online ? 'متصل الآن' : 'غرفة خاصة'}</p>
+        `;
+
+        const btns = document.createElement('div');
+        btns.className = 'flex items-center gap-1.5 shrink-0';
+
+        const chatBtn = document.createElement('button');
+        chatBtn.type = 'button';
+        chatBtn.className = 'h-8 px-3 rounded-lg bg-brand hover:bg-brandHover text-white text-[11px] font-semibold transition';
+        chatBtn.textContent = 'مراسلة';
+        chatBtn.onclick = () => startPrivateFriendChat(f);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'h-8 px-2.5 rounded-lg bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white text-[11px] font-semibold transition';
+        delBtn.textContent = 'حذف';
+        delBtn.onclick = () => removeFriend(f.id);
+
+        btns.appendChild(chatBtn);
+        btns.appendChild(delBtn);
+        row.appendChild(left);
+        row.appendChild(btns);
+        box.appendChild(row);
+    });
+}
+
+function startPrivateFriendChat(friend) {
+    if (!myGender) {
+        selectMyGender('male');
+    }
+    closeFriendsModal();
+    if (isConnected) exitToLobby(true);
+
+    const invitePayload = {
+        target: friend.id,
+        fromId: myId,
+        fromName: getEffectiveNickname(),
+        fromGender: myGender || 'male',
+        fromCountry: myCountry,
+        roomKey: friend.roomKey
+    };
+
+    if (globalPresenceChannel) {
+        globalPresenceChannel.send({ type: 'broadcast', event: 'private_chat_invite', payload: invitePayload });
+    } else if (localBus) {
+        localBus.postMessage({ type: 'private_chat_invite', payload: invitePayload });
+    }
+
+    const isDemoFriend = friend.id.startsWith('DEMO_') || !isSupabaseConfigured;
+    enterChatRoom(friend.roomKey, [], {
+        id: friend.id,
+        nickname: friend.nickname,
+        gender: friend.gender,
+        country: friend.country
+    }, isDemoFriend && !localBus, true);
+}
+
+function showPrivateInviteBanner(payload) {
+    pendingPrivateInvite = payload;
+    document.getElementById('private-invite-text').textContent = currentLang === 'ar'
+        ? `دعوة محادثة خاصة من صديقك ${payload.fromName || payload.fromId}`
+        : `Private chat invite from ${payload.fromName || payload.fromId}`;
+    document.getElementById('private-invite-bar').classList.remove('hidden');
+    playTone('match');
+}
+
+function acceptPrivateInvite() {
+    if (!pendingPrivateInvite) return;
+    const p = pendingPrivateInvite;
+    dismissPrivateInvite();
+    if (!myGender) selectMyGender('male');
+    enterChatRoom(p.roomKey, [], {
+        id: p.fromId,
+        nickname: p.fromName,
+        gender: p.fromGender || 'male',
+        country: p.fromCountry || 'IQ'
+    }, false, true);
+}
+
+function dismissPrivateInvite() {
+    pendingPrivateInvite = null;
+    document.getElementById('private-invite-bar').classList.add('hidden');
+}
+
+// ============================================================
+// 9. MESSAGING, PROFANITY CHECK & RATE LIMITING
+// ============================================================
+const msgInput = document.getElementById('msg-input');
+msgInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') sendTextMessage();
+});
+msgInput.addEventListener('input', () => {
+    if (roomChannel && isConnected) {
+        roomChannel.send({ type: 'broadcast', event: 'typing', payload: { sender: myId } });
+    }
+});
+
+function containsBannedWord(text) {
+    const raw = (appSettings.banned_words || '').split(',').map(w => w.trim()).filter(Boolean);
+    const lower = text.toLowerCase();
+    return raw.find(w => lower.includes(w.toLowerCase()));
+}
+
+function sendTextMessage() {
+    const raw = msgInput.value.trim();
+    if (!raw || !isConnected) return;
+
+    // Anti-spam rate limit (350ms)
+    const now = Date.now();
+    if (now - lastMsgSentAt < 350) {
+        showToast('يرجى الإرسال بهدوء');
+        return;
+    }
+    lastMsgSentAt = now;
+
+    // Profanity filter
+    const hit = containsBannedWord(raw);
+    if (hit) {
+        showToast('تم حجب الرسالة لاحتوائها على كلمة ممنوعة');
+        return;
+    }
+
+    const payload = {
+        id: 'm_' + now + '_' + Math.random().toString(36).substring(2, 5),
+        sender: myId,
+        senderName: getEffectiveNickname(),
+        type: 'text',
+        text: raw,
+        replyTo: currentReply,
+        ts: now
+    };
+
+    appendMessageToDOM(payload, true);
+    deliverPayload(payload);
+
+    msgInput.value = '';
+    cancelReply();
+}
+
+function deliverPayload(payload) {
+    recordRoomMessage(currentRoomId, payload);
+
+    if (roomChannel) {
+        roomChannel.send({ type: 'broadcast', event: 'chat_msg', payload });
+        if (adminBusChannel) {
+            adminBusChannel.send({ type: 'broadcast', event: 'live_stream', payload: { roomId: currentRoomId, msg: payload } });
+        }
+    } else if (localBus && !adminStore.rooms[currentRoomId]?.isDemo) {
+        localBus.postMessage({ type: 'chat_msg', roomId: currentRoomId, payload });
+    } else {
+        // Demo simulated partner reply
+        const rId = currentRoomId;
+        setTimeout(() => {
+            if (!isConnected || currentRoomId !== rId) return;
+            const replies = [
+                'تمام، خوش حجي.',
+                'اي والله كلش حلو، شلون يومك؟',
+                'وصلت، شنو اهتماماتك؟',
+                'عاش، حلو الترتيب والتصميم السريع.'
+            ];
+            const replyText = payload.type === 'image'
+                ? (payload.viewOnce ? 'وصلت صورة المرة الواحدة!' : 'وصلت الصورة بوضوح.')
+                : replies[Math.floor(Math.random() * replies.length)];
+            receiveMessage({
+                id: 'm_' + Date.now(),
+                sender: currentPartner.id,
+                senderName: currentPartner.nickname,
+                type: 'text',
+                text: replyText,
+                ts: Date.now()
+            });
+        }, 900);
+    }
+}
+
+function recordRoomMessage(roomId, msg) {
+    if (!roomId) return;
+    currentRoomMessages.push(msg);
+    if (currentRoomMessages.length > 40) currentRoomMessages.shift();
+
+    if (adminStore.rooms[roomId]) {
+        adminStore.rooms[roomId].messages.push(msg);
+        if (inspectedRoomId === roomId) appendMessageToInspector(msg);
+    }
+}
+
+function receiveMessage(payload) {
+    playTone('msg');
+    recordRoomMessage(currentRoomId, payload);
+    appendMessageToDOM(payload, false);
+}
+
+function appendMessageToDOM(msg, isMine) {
+    const area = document.getElementById('messages-area');
+    const wrapper = document.createElement('div');
+    wrapper.id = msg.id;
+
+    if (msg.type === 'admin') {
+        wrapper.className = 'flex justify-center my-2 msg-in';
+        const box = document.createElement('div');
+        box.className = 'max-w-[90%] px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-semibold text-center';
+        box.textContent = 'رسالة من الإدارة: ' + msg.text;
+        wrapper.appendChild(box);
+        area.appendChild(wrapper);
+        area.scrollTop = area.scrollHeight;
+        return;
+    }
+
+    wrapper.className = `flex flex-col ${isMine ? 'items-end' : 'items-start'} msg-in`;
+
+    const bubble = document.createElement('div');
+    bubble.className = 'relative max-w-[82%] sm:max-w-[68%] px-3.5 py-2 shadow-sm cursor-pointer ' + (
+        isMine
+            ? 'bg-brand text-white rounded-2xl rounded-tl-sm'
+            : 'bg-white dark:bg-surface border border-zinc-200 dark:border-borderline text-zinc-900 dark:text-zinc-100 rounded-2xl rounded-tr-sm'
+    );
+
+    if (msg.replyTo) {
+        const rep = document.createElement('div');
+        rep.className = 'text-[11px] px-2 py-1 mb-1.5 rounded-lg bg-black/10 dark:bg-white/10 border-r-2 border-blue-300 truncate opacity-85';
+        rep.textContent = msg.replyTo;
+        bubble.appendChild(rep);
+    }
+
+    if (msg.type === 'text') {
+        const p = document.createElement('p');
+        p.className = 'text-[14px] leading-relaxed break-words whitespace-pre-wrap';
+        p.textContent = msg.text;
+        bubble.appendChild(p);
+        bubble.onclick = () => openMsgActions(msg.id, msg.text);
+    } else if (msg.type === 'image') {
+        if (msg.viewOnce) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold ' + (isMine ? 'bg-white/15 text-white' : 'bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30');
+            btn.innerHTML = ICONS.flame;
+            const lbl = document.createElement('span');
+            lbl.textContent = isMine ? 'صورة لمرة واحدة (تم الإرسال)' : 'صورة لمرة واحدة — اضغط للعرض';
+            btn.appendChild(lbl);
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                if (!isMine) openViewOnce(msg, btn);
+            };
+            bubble.appendChild(btn);
+        } else {
+            const img = document.createElement('img');
+            img.src = msg.imageData;
+            img.alt = 'Image';
+            img.className = 'rounded-xl max-w-[240px] max-h-[280px] object-cover cursor-pointer';
+            img.onclick = (e) => {
+                e.stopPropagation();
+                openNormalImageViewer(msg.imageData);
+            };
+            bubble.appendChild(img);
+        }
+    }
+
+    // Timestamp inside bubble
+    const meta = document.createElement('span');
+    meta.className = `block text-[9px] mt-1 ${isMine ? 'text-white/70 text-left' : 'text-zinc-400 text-left'}`;
+    meta.textContent = new Date(msg.ts || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    bubble.appendChild(meta);
+
+    const reactBox = document.createElement('div');
+    reactBox.id = 'react_' + msg.id;
+    reactBox.className = 'flex gap-1 mt-0.5 px-1 min-h-[4px]';
+
+    wrapper.appendChild(bubble);
+    wrapper.appendChild(reactBox);
+    area.appendChild(wrapper);
+
+    requestAnimationFrame(() => { area.scrollTop = area.scrollHeight; });
+}
+
+// Mobile-friendly tap action sheet
+function openMsgActions(msgId, text) {
+    activeSheetMsgId = { id: msgId, text };
+    document.getElementById('msg-action-sheet').classList.remove('hidden');
+}
+function closeMsgActions() {
+    document.getElementById('msg-action-sheet').classList.add('hidden');
+    activeSheetMsgId = null;
+}
+function actionReact(emoji) {
+    if (!activeSheetMsgId) return;
+    applyReactionToDOM(activeSheetMsgId.id, emoji);
+    if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'reaction', payload: { sender: myId, msgId: activeSheetMsgId.id, emoji } });
+    closeMsgActions();
+}
+function actionReply() {
+    if (!activeSheetMsgId) return;
+    currentReply = activeSheetMsgId.text.substring(0, 45);
+    document.getElementById('reply-preview-text').textContent = currentReply;
+    document.getElementById('reply-bar').classList.remove('hidden');
+    closeMsgActions();
+    msgInput.focus();
+}
+function cancelReply() {
+    currentReply = null;
+    document.getElementById('reply-bar').classList.add('hidden');
+}
+function applyReactionToDOM(msgId, emoji) {
+    const box = document.getElementById('react_' + msgId);
+    if (box) {
+        box.innerHTML = '';
+        const pill = document.createElement('span');
+        pill.className = 'text-xs bg-zinc-200 dark:bg-elevated px-1.5 py-0.5 rounded-full shadow-sm';
+        pill.textContent = emoji;
+        box.appendChild(pill);
+    }
+}
+
+// ============================================================
+// 10. IMAGE COMPRESSION, NORMAL VIEW & VIEW ONCE (NO BLUR)
+// ============================================================
+function triggerImagePicker() {
+    if (!appSettings.allow_images) {
+        showToast('إرسال الصور متوقف حالياً من قبل الإدارة');
+        return;
+    }
+    if (adminStore.users[myId]?.images_blocked) {
+        showToast('تم تقييد صلاحية إرسال الصور لحسابك');
+        return;
+    }
+    document.getElementById('image-input').click();
+}
+
+function handleImageSelect(event) {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file || !file.type.startsWith('image/')) {
+        showToast('يرجى اختيار ملف صورة صالح');
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+            // 1. Compress full image (max 720px, WebP/JPEG -> ~25-55KB)
+            pendingImageFull = compressCanvasImage(img, 720, 0.65);
+            // 2. Compress tiny admin audit thumbnail (max 220px -> ~10-15KB)
+            pendingImageThumb = compressCanvasImage(img, 220, 0.45);
+
+            const approxKB = Math.round((pendingImageFull.length * 3) / 4 / 1024);
+            document.getElementById('img-size-label').textContent = approxKB + ' KB';
+            document.getElementById('preview-img-el').src = pendingImageFull;
+            document.getElementById('view-once-checkbox').checked = !!appSettings.force_view_once;
+            document.getElementById('image-modal').classList.remove('hidden');
+        };
+        img.onerror = () => showToast('تعذر قراءة الصورة');
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function compressCanvasImage(img, maxDim, quality) {
+    const canvas = document.createElement('canvas');
+    let w = img.width, h = img.height;
+    if (w > maxDim || h > maxDim) {
+        if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+    }
+    canvas.width = w;
+    canvas.height = h;
+    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+    const webp = canvas.toDataURL('image/webp', quality);
+    return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', quality);
+}
+
+function closeImageModal() {
+    document.getElementById('image-modal').classList.add('hidden');
+    pendingImageFull = null;
+    pendingImageThumb = null;
+}
+
+async function confirmSendImage() {
+    if (!pendingImageFull || !isConnected) return;
+    const isViewOnce = appSettings.force_view_once || document.getElementById('view-once-checkbox').checked;
+    const now = Date.now();
+    const payload = {
+        id: 'img_' + now,
+        sender: myId,
+        senderName: getEffectiveNickname(),
+        type: 'image',
+        imageData: pendingImageFull,
+        viewOnce: isViewOnce,
+        ts: now
+    };
+
+    // Save to Admin Media Audit (tiny thumbnail for zero-cost storage)
+    const mediaRecord = {
+        id: payload.id,
+        room_id: currentRoomId,
+        sender_id: myId,
+        sender_name: getEffectiveNickname(),
+        sender_country: myCountry,
+        view_once: isViewOnce,
+        thumb_data: pendingImageThumb || pendingImageFull,
+        created_at: new Date().toISOString()
+    };
+    adminStore.media.unshift(mediaRecord);
+    if (sb) {
+        sb.from('aura_media_audit').insert(mediaRecord).then(() => {});
+        if (adminBusChannel) adminBusChannel.send({ type: 'broadcast', event: 'new_media', payload: mediaRecord });
+    } else {
+        saveDemoStore();
+    }
+
+    appendMessageToDOM(payload, true);
+    deliverPayload(payload);
+    closeImageModal();
+}
+
+function openNormalImageViewer(src) {
+    clearInterval(viewOnceInterval);
+    document.getElementById('viewer-badge').textContent = 'معاينة الصورة';
+    document.getElementById('viewer-badge').className = 'text-xs font-semibold px-3 py-1 rounded-full bg-zinc-800';
+    document.getElementById('viewer-img-el').src = src;
+    document.getElementById('image-viewer-overlay').classList.remove('hidden');
+}
+
+function openViewOnce(msg, btnEl) {
+    if (btnEl.dataset.opened === 'true') return;
+    btnEl.dataset.opened = 'true';
+    const data = msg.imageData;
+    msg.imageData = ''; // scrub from memory after opening
+
+    btnEl.innerHTML = '<span class="opacity-50 line-through">تمت المشاهدة واختفت</span>';
+    btnEl.disabled = true;
+
+    const badge = document.getElementById('viewer-badge');
+    badge.className = 'text-xs font-semibold px-3 py-1 rounded-full bg-rose-600 animate-pulse';
+    let sec = 5;
+    badge.textContent = `تختفي خلال ${sec} ثوانٍ`;
+    document.getElementById('viewer-img-el').src = data;
+    document.getElementById('image-viewer-overlay').classList.remove('hidden');
+
+    clearInterval(viewOnceInterval);
+    viewOnceInterval = setInterval(() => {
+        sec--;
+        badge.textContent = `تختفي خلال ${sec} ثوانٍ`;
+        if (sec <= 0) closeImageViewer();
+    }, 1000);
+}
+
+function closeImageViewer() {
+    clearInterval(viewOnceInterval);
+    document.getElementById('image-viewer-overlay').classList.add('hidden');
+    document.getElementById('viewer-img-el').src = '';
+}
+
+// ============================================================
+// 11. REPORTING & DISCONNECT
+// ============================================================
+function openReportModal() {
+    if (!isConnected) return;
+    document.getElementById('report-notes').value = '';
+    document.getElementById('report-modal').classList.remove('hidden');
+}
+function closeReportModal() {
+    document.getElementById('report-modal').classList.add('hidden');
+}
+
+async function submitReport() {
+    const reason = document.getElementById('report-reason').value;
+    const notes = document.getElementById('report-notes').value.trim();
+
+    const reportObj = {
+        id: 'REP-' + Date.now().toString(36).toUpperCase(),
+        room_id: currentRoomId,
+        reporter_id: myId,
+        reported_id: currentPartner.id,
+        reported_name: currentPartner.nickname,
+        reason,
+        notes,
+        transcript: currentRoomMessages.slice(-10).map(m => ({
+            sender: m.senderName || m.sender,
+            text: m.type === 'image' ? '[صورة مرسلة]' : m.text
+        })),
+        status: 'pending',
+        created_at: new Date().toISOString()
+    };
+
+    adminStore.reports.unshift(reportObj);
+    if (adminStore.users[currentPartner.id]) {
+        adminStore.users[currentPartner.id].report_count = (adminStore.users[currentPartner.id].report_count || 0) + 1;
+        if (appSettings.auto_ban_reports && adminStore.users[currentPartner.id].report_count >= 3) {
+            await banUser(currentPartner.id, 'حظر تلقائي بسبب تكرار البلاغات (3+)');
+        }
+    }
+
+    if (sb) {
+        await sb.from('aura_reports').insert({
+            id: reportObj.id, room_id: reportObj.room_id, reporter_id: reportObj.reporter_id,
+            reported_id: reportObj.reported_id, reason: reportObj.reason, notes: reportObj.notes,
+            transcript: reportObj.transcript, status: 'pending'
+        });
+        if (adminBusChannel) adminBusChannel.send({ type: 'broadcast', event: 'new_report', payload: reportObj });
+    } else {
+        saveDemoStore();
+    }
+
+    closeReportModal();
+    showToast('تم إرسال البلاغ للإدارة بنجاح');
+    disconnectAndNext();
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isConnected) handleSkipClick();
+});
+
+function handleSkipClick() {
+    if (!skipConfirmState) {
+        skipConfirmState = true;
+        const btn = document.getElementById('skip-btn');
+        btn.classList.remove('bg-rose-500/10', 'text-rose-600', 'dark:text-rose-400');
+        btn.classList.add('bg-rose-600', 'text-white');
+        document.getElementById('skip-btn-text').textContent = currentLang === 'ar' ? 'تأكيد؟' : 'Sure?';
+        setTimeout(() => { if (skipConfirmState) resetSkipButton(); }, 2800);
+    } else {
+        disconnectAndNext();
+    }
+}
+
+function resetSkipButton() {
+    skipConfirmState = false;
+    const btn = document.getElementById('skip-btn');
+    btn.classList.add('bg-rose-500/10', 'text-rose-600', 'dark:text-rose-400');
+    btn.classList.remove('bg-rose-600', 'text-white');
+    document.getElementById('skip-btn-text').textContent = currentLang === 'ar' ? 'التالي' : 'Next';
+}
+
+function disconnectAndNext() {
+    if (roomChannel) {
+        roomChannel.send({ type: 'broadcast', event: 'partner_left', payload: { sender: myId } });
+        sb.removeChannel(roomChannel);
+        roomChannel = null;
+    } else if (localBus && currentRoomId) {
+        localBus.postMessage({ type: 'partner_left', roomId: currentRoomId, sender: myId });
+    }
+    isConnected = false;
+    currentRoomId = null;
+    startMatchmaking();
+}
+
+function handlePartnerDisconnected(customMsg) {
+    isConnected = false;
+    const area = document.getElementById('messages-area');
+    const card = document.createElement('div');
+    card.className = 'text-center my-4 msg-in';
+    card.innerHTML = `
+        <div class="inline-block bg-rose-500/10 border border-rose-500/20 rounded-2xl px-4 py-3 space-y-2">
+            <p class="text-xs font-semibold text-rose-500">${escapeHTML(customMsg || 'غادر الطرف الآخر المحادثة')}</p>
+            <div class="flex gap-2 justify-center">
+                <button type="button" onclick="startMatchmaking()" class="h-8 px-3.5 rounded-lg bg-brand text-white text-xs font-semibold">بحث عن شريك جديد</button>
+                <button type="button" onclick="exitToLobby(true)" class="h-8 px-3 rounded-lg bg-zinc-200 dark:bg-elevated text-xs font-semibold">تغيير الفلاتر</button>
+            </div>
+        </div>
+    `;
+    area.appendChild(card);
+    area.scrollTop = area.scrollHeight;
+}
+
+function switchScreen(screen) {
+    ['lobby', 'searching', 'chat', 'banned', 'maintenance'].forEach(id => {
+        document.getElementById(id + '-screen').classList.add('hidden');
+    });
+    document.getElementById(screen + '-screen').classList.remove('hidden');
+}
+
+function escapeHTML(str) {
+    return String(str || '').replace(/[&<>'"]/g, t => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[t]));
+}
+
+// ============================================================
+// 12. ADMIN COMMAND CENTER (100% FULL CONTROL)
+// ============================================================
+function handleLogoTap() {
+    logoTapCount++;
+    clearTimeout(logoTapTimer);
+    logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 1200);
+    if (logoTapCount >= 3) {
+        logoTapCount = 0;
+        openAdminGate();
+    }
+}
+
+function openAdminGate() {
+    if (isAdminAuthenticated) {
+        openAdminPanel();
+        return;
+    }
+    document.getElementById('admin-passcode-input').value = '';
+    document.getElementById('admin-gate-error').classList.add('hidden');
+    document.getElementById('admin-gate-modal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('admin-passcode-input').focus(), 50);
+}
+
+function closeAdminGate() {
+    document.getElementById('admin-gate-modal').classList.add('hidden');
+}
+
+document.getElementById('admin-passcode-input').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') verifyAdminLogin();
+});
+
+function verifyAdminLogin() {
+    const val = document.getElementById('admin-passcode-input').value;
+    if (val === ADMIN_PASSCODE) {
+        isAdminAuthenticated = true;
+        closeAdminGate();
+        openAdminPanel();
+    } else {
+        document.getElementById('admin-gate-error').classList.remove('hidden');
+    }
+}
+
+function isAdminOpen() {
+    return isAdminAuthenticated && !document.getElementById('admin-panel').classList.contains('hidden');
+}
+
+async function openAdminPanel() {
+    document.getElementById('admin-panel').classList.remove('hidden');
+    document.getElementById('admin-connection-status').textContent = isSupabaseConfigured
+        ? 'متصل بالسحابة (Supabase Live) • تحكم كامل'
+        : 'وضع المحاكاة المحلي • تحكم كامل';
+    await refreshAdminData();
+    switchAdminTab('overview');
+}
+
+function closeAdminPanel() {
+    document.getElementById('admin-panel').classList.add('hidden');
+}
+
+async function refreshAdminData() {
+    if (sb) {
+        const [uRes, rRes, mRes, sRes] = await Promise.all([
+            sb.from('aura_users').select('*').order('last_seen', { ascending: false }).limit(200),
+            sb.from('aura_reports').select('*').order('created_at', { ascending: false }).limit(100),
+            sb.from('aura_media_audit').select('*').order('created_at', { ascending: false }).limit(80),
+            sb.from('aura_settings').select('*').eq('id', 1).maybeSingle()
+        ]);
+        if (uRes.data) {
+            uRes.data.forEach(u => {
+                adminStore.users[u.id] = { ...(adminStore.users[u.id] || {}), ...u };
+            });
+        }
+        if (rRes.data) adminStore.reports = rRes.data;
+        if (mRes.data) adminStore.media = mRes.data;
+        if (sRes.data) appSettings = { ...appSettings, ...sRes.data };
+    }
+    syncSettingsToInputs();
+    renderAdminActiveTab();
+}
+
+let currentAdminTab = 'overview';
+function switchAdminTab(tab) {
+    currentAdminTab = tab;
+    document.querySelectorAll('.admin-section').forEach(s => s.classList.add('hidden'));
+    document.getElementById('admin-tab-' + tab).classList.remove('hidden');
+
+    document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        const active = btn.dataset.admintab === tab;
+        btn.className = 'admin-tab-btn px-3 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap transition ' + (
+            active ? 'border-blue-500 text-blue-600 dark:text-blue-400' : 'border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
+        );
+    });
+    renderAdminActiveTab();
+}
+
+function renderAdminActiveTab() {
+    updateAdminCounts();
+    if (currentAdminTab === 'overview') renderAdminOverview();
+    else if (currentAdminTab === 'rooms') renderAdminRooms();
+    else if (currentAdminTab === 'users') renderAdminUsers();
+    else if (currentAdminTab === 'reports') renderAdminReports();
+    else if (currentAdminTab === 'media') renderAdminMedia();
+}
+
+function updateAdminCounts() {
+    const users = Object.values(adminStore.users);
+    const rooms = Object.values(adminStore.rooms);
+    const pendingReps = adminStore.reports.filter(r => r.status === 'pending').length;
+
+    document.getElementById('tab-rooms-count').textContent = rooms.length;
+    document.getElementById('tab-users-count').textContent = users.length;
+    document.getElementById('tab-reports-count').textContent = pendingReps;
+    document.getElementById('tab-media-count').textContent = adminStore.media.length;
+}
+
+function renderAdminOverview() {
+    const users = Object.values(adminStore.users);
+    const onlineUsers = users.filter(u => u.status === 'online' || u.status === 'searching' || u.status === 'chatting');
+    const males = users.filter(u => u.gender === 'male');
+    const females = users.filter(u => u.gender === 'female');
+    const malesOnline = onlineUsers.filter(u => u.gender === 'male').length;
+    const femalesOnline = onlineUsers.filter(u => u.gender === 'female').length;
+
+    document.getElementById('stat-online').textContent = onlineUsers.length;
+    document.getElementById('stat-total-users').textContent = users.length;
+    document.getElementById('stat-males').textContent = males.length;
+    document.getElementById('stat-males-online').textContent = malesOnline;
+    document.getElementById('stat-females').textContent = females.length;
+    document.getElementById('stat-females-online').textContent = femalesOnline;
+    document.getElementById('stat-active-rooms').textContent = Object.keys(adminStore.rooms).length;
+    document.getElementById('stat-pending-reports').textContent = adminStore.reports.filter(r => r.status === 'pending').length;
+
+    const mediaBytes = adminStore.media.reduce((acc, m) => acc + ((m.thumb_data || '').length * 0.75), 0);
+    document.getElementById('cost-meter-label').textContent = `حجم الصور المخزنة: ${(mediaBytes / 1024).toFixed(1)} KB (مجاناً 100%)`;
+}
+
+function syncSettingsToInputs() {
+    document.getElementById('ctrl-maintenance').checked = !!appSettings.maintenance;
+    document.getElementById('ctrl-allow-images').checked = !!appSettings.allow_images;
+    document.getElementById('ctrl-force-viewonce').checked = !!appSettings.force_view_once;
+    document.getElementById('ctrl-autoban').checked = !!appSettings.auto_ban_reports;
+    document.getElementById('ctrl-announcement').value = appSettings.announcement || '';
+    document.getElementById('ctrl-banned-words').value = appSettings.banned_words || '';
+}
+
+async function updateAdminSettings(showSaved = false) {
+    appSettings = {
+        maintenance: document.getElementById('ctrl-maintenance').checked,
+        allow_images: document.getElementById('ctrl-allow-images').checked,
+        force_view_once: document.getElementById('ctrl-force-viewonce').checked,
+        auto_ban_reports: document.getElementById('ctrl-autoban').checked,
+        announcement: document.getElementById('ctrl-announcement').value.trim(),
+        banned_words: document.getElementById('ctrl-banned-words').value.trim()
+    };
+    applyGlobalSettingsUI();
+
+    if (sb) {
+        await sb.from('aura_settings').upsert({ id: 1, ...appSettings });
+        if (adminBusChannel) adminBusChannel.send({ type: 'broadcast', event: 'settings_update', payload: appSettings });
+    } else {
+        localStorage.setItem('aura_settings_demo', JSON.stringify(appSettings));
+        if (localBus) localBus.postMessage({ type: 'settings_update', payload: appSettings });
+    }
+    if (showSaved) showToast('تم حفظ وتعميم الإعدادات فوراً');
+}
+
+// ---- ROOMS & LIVE INTERVENTION ----
+function renderAdminRooms() {
+    const list = document.getElementById('admin-rooms-list');
+    const rooms = Object.values(adminStore.rooms);
+    list.innerHTML = '';
+
+    if (rooms.length === 0) {
+        list.innerHTML = '<div class="p-6 text-center text-xs text-zinc-500 bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-2xl">لا توجد محادثات جارية حالياً</div>';
+        return;
+    }
+
+    rooms.forEach(r => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        const isSel = inspectedRoomId === r.id;
+        card.className = 'w-full text-right p-3.5 rounded-xl border transition ' + (isSel
+            ? 'bg-blue-600/10 border-blue-500'
+            : 'bg-white dark:bg-surface border-zinc-200 dark:border-borderline hover:border-zinc-400');
+
+        const u1Name = r.u1 ? `${r.u1.nickname} (${r.u1.gender === 'female' ? 'بنت' : 'ولد'})` : 'طرف 1';
+        const u2Name = r.u2 ? `${r.u2.nickname} (${r.u2.gender === 'female' ? 'بنت' : 'ولد'})` : 'طرف 2';
+        card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold truncate">${escapeHTML(u1Name)} ↔ ${escapeHTML(u2Name)}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500 font-semibold">${r.messages.length} رسالة</span>
+            </div>
+            <p class="text-[10px] text-zinc-400 font-mono mt-1 truncate">${escapeHTML(r.id)}</p>
+        `;
+        card.onclick = () => inspectRoom(r.id);
+        list.appendChild(card);
+    });
+}
+
+function inspectRoom(roomId) {
+    inspectedRoomId = roomId;
+    const r = adminStore.rooms[roomId];
+    if (!r) return;
+
+    document.getElementById('inspector-empty').classList.add('hidden');
+    const activeBox = document.getElementById('inspector-active');
+    activeBox.classList.remove('hidden');
+
+    const u1Name = r.u1 ? r.u1.nickname : 'طرف 1';
+    const u2Name = r.u2 ? r.u2.nickname : 'طرف 2';
+    document.getElementById('insp-room-title').textContent = `${u1Name} ↔ ${u2Name}`;
+    document.getElementById('insp-room-id').textContent = roomId;
+
+    const area = document.getElementById('insp-messages-area');
+    area.innerHTML = '';
+    r.messages.forEach(m => appendMessageToInspector(m));
+    if (r.messages.length === 0 && adminBusChannel) {
+        adminBusChannel.send({ type: 'broadcast', event: 'request_room_snapshot', payload: { roomId } });
+    }
+    renderAdminRooms();
+    if (window.innerWidth < 1024) {
+        activeBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+}
+
+document.getElementById('insp-admin-msg').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') adminSendToRoom();
+});
+
+function appendMessageToInspector(m) {
+    const area = document.getElementById('insp-messages-area');
+    const row = document.createElement('div');
+    row.className = 'p-2 rounded-xl bg-zinc-100 dark:bg-elevated space-y-1';
+
+    const head = document.createElement('div');
+    head.className = 'flex items-center justify-between text-[10px] text-zinc-400';
+    const who = document.createElement('strong');
+    who.className = m.sender === 'ADMIN' ? 'text-amber-500' : 'text-blue-500';
+    who.textContent = m.senderName || m.sender;
+    const time = document.createElement('span');
+    time.textContent = new Date(m.ts || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    head.appendChild(who);
+    head.appendChild(time);
+    row.appendChild(head);
+
+    if (m.type === 'image') {
+        const img = document.createElement('img');
+        img.src = m.imageData;
+        img.className = 'max-h-36 rounded-lg mt-1 cursor-pointer';
+        img.onclick = () => openNormalImageViewer(m.imageData);
+        row.appendChild(img);
+        if (m.viewOnce) {
+            const tag = document.createElement('span');
+            tag.className = 'inline-block text-[10px] text-amber-500 font-semibold';
+            tag.textContent = 'صورة لمرة واحدة';
+            row.appendChild(tag);
+        }
+    } else {
+        const p = document.createElement('p');
+        p.className = 'text-xs text-zinc-800 dark:text-zinc-200 break-words';
+        p.textContent = m.text;
+        row.appendChild(p);
+    }
+
+    area.appendChild(row);
+    area.scrollTop = area.scrollHeight;
+}
+
+function adminSendToRoom() {
+    const inp = document.getElementById('insp-admin-msg');
+    const txt = inp.value.trim();
+    if (!txt || !inspectedRoomId) return;
+
+    const msgObj = { id: 'adm_' + Date.now(), sender: 'ADMIN', senderName: 'إدارة المنصة', type: 'admin', text: txt, ts: Date.now() };
+    if (adminStore.rooms[inspectedRoomId]) {
+        adminStore.rooms[inspectedRoomId].messages.push(msgObj);
+        appendMessageToInspector(msgObj);
+    }
+
+    if (inspectedRoomId === currentRoomId && isConnected) {
+        receiveMessage(msgObj);
+    }
+    if (sb) {
+        const ch = sb.channel(inspectedRoomId);
+        ch.subscribe((st) => {
+            if (st === 'SUBSCRIBED') {
+                ch.send({ type: 'broadcast', event: 'admin_notice', payload: { text: txt } });
+                setTimeout(() => sb.removeChannel(ch), 600);
+            }
+        });
+    } else if (localBus) {
+        localBus.postMessage({ type: 'admin_notice', roomId: inspectedRoomId, text: txt });
+    }
+    inp.value = '';
+    showToast('تم إرسال تدخل الأدمن داخل الغرفة');
+}
+
+async function adminBanRoomUser(idx) {
+    const r = adminStore.rooms[inspectedRoomId];
+    if (!r) return;
+    const target = idx === 0 ? r.u1 : r.u2;
+    if (!target) return;
+    await banUser(target.id, 'حظر مباشر من غرفة المحادثة بواسطة الإدارة');
+    await adminCloseInspectedRoom();
+}
+
+async function adminCloseInspectedRoom() {
+    if (!inspectedRoomId) return;
+    const rid = inspectedRoomId;
+    if (rid === currentRoomId && isConnected) {
+        handlePartnerDisconnected('تم إنهاء هذه المحادثة من قبل الإدارة');
+    }
+    if (sb) {
+        const ch = sb.channel(rid);
+        ch.subscribe((st) => {
+            if (st === 'SUBSCRIBED') {
+                ch.send({ type: 'broadcast', event: 'partner_left', payload: { sender: 'ADMIN', reason: 'تم إغلاق الغرفة من قبل الإدارة' } });
+                setTimeout(() => sb.removeChannel(ch), 600);
+            }
+        });
+    } else if (localBus) {
+        localBus.postMessage({ type: 'partner_left', roomId: rid, sender: 'ADMIN', reason: 'تم إغلاق الغرفة من قبل الإدارة' });
+    }
+    delete adminStore.rooms[rid];
+    inspectedRoomId = null;
+    document.getElementById('inspector-active').classList.add('hidden');
+    document.getElementById('inspector-empty').classList.remove('hidden');
+    renderAdminRooms();
+    updateAdminCounts();
+    showToast('تم إغلاق المحادثة');
+}
+
+// ---- USERS DIRECTORY ----
+function renderAdminUsers() {
+    const q = (document.getElementById('admin-user-search').value || '').toLowerCase();
+    const filter = document.getElementById('admin-user-filter').value;
+    const container = document.getElementById('admin-users-list');
+    container.innerHTML = '';
+
+    const list = Object.values(adminStore.users).filter(u => {
+        const cName = getCountryLabel(u.country || 'IQ').toLowerCase();
+        const matchQ = !q ||
+            (u.nickname || '').toLowerCase().includes(q) ||
+            (u.id || '').toLowerCase().includes(q) ||
+            (u.ip_address || '').toLowerCase().includes(q) ||
+            cName.includes(q);
+        if (!matchQ) return false;
+        if (filter === 'online') return u.status === 'online' || u.status === 'searching' || u.status === 'chatting';
+        if (filter === 'male') return u.gender === 'male';
+        if (filter === 'female') return u.gender === 'female';
+        if (filter === 'banned') return !!u.is_banned;
+        return true;
+    });
+
+    if (list.length === 0) {
+        container.innerHTML = '<div class="col-span-full p-6 text-center text-xs text-zinc-500">لا يوجد مستخدمون مطابقون للبحث</div>';
+        return;
+    }
+
+    list.forEach(u => {
+        const card = document.createElement('div');
+        card.className = 'bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-xl p-3.5 flex flex-col justify-between gap-2.5';
+        const genderBadge = u.gender === 'female'
+            ? '<span class="px-2 py-0.5 rounded-md bg-pink-500/15 text-pink-500 text-[10px] font-semibold">بنت</span>'
+            : '<span class="px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-500 text-[10px] font-semibold">ولد</span>';
+        const countryBadge = `<span class="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-elevated text-zinc-600 dark:text-zinc-300 text-[10px] font-medium">${escapeHTML(getCountryLabel(u.country || 'IQ'))}</span>`;
+        const ipVerifyTag = u.ip_verified ? '<span class="text-emerald-500 font-semibold">✓ IP</span>' : '<span class="text-amber-500">يدوي</span>';
+        const statusText = u.is_banned ? '<span class="text-rose-500 font-semibold">محظور</span>' :
+            (u.status === 'chatting' ? '<span class="text-indigo-500">في محادثة</span>' :
+            (u.status === 'searching' ? '<span class="text-amber-500">يبحث</span>' :
+            (u.status === 'online' ? '<span class="text-emerald-500">متصل</span>' : '<span class="text-zinc-400">غير متصل</span>')));
+
+        card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <div class="flex items-center flex-wrap gap-1.5">
+                        <span class="text-xs font-bold truncate">${escapeHTML(u.nickname || 'مجهول')}</span>
+                        ${genderBadge}
+                        ${countryBadge}
+                    </div>
+                    <p class="text-[10px] text-zinc-400 font-mono mt-1">${escapeHTML(u.id)} • ${escapeHTML(u.device || 'Web')} • IP: ${escapeHTML(u.ip_address || '-')} (${ipVerifyTag})</p>
+                </div>
+                <div class="text-[11px] shrink-0">${statusText}</div>
+            </div>
+        `;
+
+        const actions = document.createElement('div');
+        actions.className = 'flex flex-wrap gap-1.5 pt-2 border-t border-zinc-100 dark:border-borderline';
+
+        const warnBtn = document.createElement('button');
+        warnBtn.type = 'button';
+        warnBtn.className = 'h-7 px-2.5 rounded-lg bg-zinc-100 dark:bg-elevated text-[11px] font-semibold hover:bg-amber-500 hover:text-white transition';
+        warnBtn.textContent = 'تنبيه';
+        warnBtn.onclick = () => sendDirectWarning(u.id);
+
+        const imgBtn = document.createElement('button');
+        imgBtn.type = 'button';
+        imgBtn.className = 'h-7 px-2.5 rounded-lg bg-zinc-100 dark:bg-elevated text-[11px] font-semibold hover:bg-zinc-700 hover:text-white transition';
+        imgBtn.textContent = u.images_blocked ? 'فك حظر الصور' : 'منع الصور';
+        imgBtn.onclick = () => toggleUserImages(u.id);
+
+        const banBtn = document.createElement('button');
+        banBtn.type = 'button';
+        banBtn.className = 'h-7 px-2.5 rounded-lg text-[11px] font-semibold transition ' + (u.is_banned ? 'bg-emerald-500/15 text-emerald-500' : 'bg-rose-500/15 text-rose-500 hover:bg-rose-500 hover:text-white');
+        banBtn.textContent = u.is_banned ? 'رفع الحظر' : 'حظر + IP';
+        banBtn.onclick = () => u.is_banned ? unbanUser(u.id) : banUser(u.id, 'حظر إداري');
+
+        actions.appendChild(warnBtn);
+        actions.appendChild(imgBtn);
+        actions.appendChild(banBtn);
+        card.appendChild(actions);
+        container.appendChild(card);
+    });
+}
+
+async function sendDirectWarning(uid) {
+    const msg = 'تنبيه من الإدارة: يرجى الالتزام بقواعد الاحترام والأمان.';
+    if (uid === myId) showToast(msg);
+    if (adminBusChannel) adminBusChannel.send({ type: 'broadcast', event: 'admin_cmd', payload: { target: uid, cmd: 'warn', text: msg } });
+    else if (localBus) localBus.postMessage({ type: 'admin_cmd', target: uid, cmd: 'warn', text: msg });
+    showToast('تم إرسال التنبيه للمستخدم');
+}
+
+async function toggleUserImages(uid) {
+    const u = adminStore.users[uid];
+    if (!u) return;
+    u.images_blocked = !u.images_blocked;
+    if (sb) await sb.from('aura_users').update({ images_blocked: u.images_blocked }).eq('id', uid);
+    else saveDemoStore();
+    if (adminBusChannel) adminBusChannel.send({ type: 'broadcast', event: 'admin_cmd', payload: { target: uid, cmd: 'images_blocked', value: u.images_blocked } });
+    if (uid === myId) applyGlobalSettingsUI();
+    renderAdminUsers();
+    showToast(u.images_blocked ? 'تم منع المستخدم من إرسال الصور' : 'تم السماح للمستخدم بالصور');
+}
+
+async function banUser(uid, reason) {
+    if (!adminStore.users[uid]) return;
+    adminStore.users[uid].is_banned = true;
+    adminStore.users[uid].ban_reason = reason;
+    if (sb) await sb.from('aura_users').update({ is_banned: true, ban_reason: reason }).eq('id', uid);
+    else saveDemoStore();
+    if (adminBusChannel) adminBusChannel.send({ type: 'broadcast', event: 'admin_cmd', payload: { target: uid, cmd: 'ban', reason } });
+    else if (localBus) localBus.postMessage({ type: 'admin_cmd', target: uid, cmd: 'ban', reason });
+    renderAdminUsers();
+    renderAdminOverview();
+    showToast('تم حظر المستخدم وحسابه');
+}
+
+async function unbanUser(uid) {
+    if (!adminStore.users[uid]) return;
+    adminStore.users[uid].is_banned = false;
+    adminStore.users[uid].ban_reason = '';
+    if (sb) await sb.from('aura_users').update({ is_banned: false, ban_reason: '' }).eq('id', uid);
+    else saveDemoStore();
+    renderAdminUsers();
+    renderAdminOverview();
+    showToast('تم رفع الحظر');
+}
+
+function handleIncomingAdminCommand(payload) {
+    if (payload.target !== myId) return;
+    if (payload.cmd === 'ban') {
+        if (!adminStore.users[myId]) adminStore.users[myId] = { id: myId };
+        adminStore.users[myId].is_banned = true;
+        adminStore.users[myId].ban_reason = payload.reason;
+        showBannedScreen(payload.reason);
+    } else if (payload.cmd === 'warn') {
+        showToast(payload.text);
+    } else if (payload.cmd === 'images_blocked') {
+        if (adminStore.users[myId]) adminStore.users[myId].images_blocked = payload.value;
+        applyGlobalSettingsUI();
+    }
+}
+
+// ---- REPORTS CENTER ----
+function renderAdminReports() {
+    const container = document.getElementById('admin-reports-list');
+    container.innerHTML = '';
+    if (adminStore.reports.length === 0) {
+        container.innerHTML = '<div class="p-6 text-center text-xs text-zinc-500 bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-2xl">لا توجد بلاغات حتى الآن</div>';
+        return;
+    }
+
+    adminStore.reports.forEach(rep => {
+        const card = document.createElement('div');
+        card.className = 'bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-2xl p-4 space-y-2.5';
+
+        const transcriptHtml = (rep.transcript || []).map(t =>
+            `<div class="text-[11px]"><strong class="text-blue-500">${escapeHTML(t.sender)}:</strong> ${escapeHTML(t.text)}</div>`
+        ).join('') || '<p class="text-[11px] text-zinc-400">لا يوجد سجل نصي مرفق</p>';
+
+        card.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <span class="text-xs font-bold text-rose-500">${escapeHTML(rep.reason)}</span>
+                    <p class="text-[11px] text-zinc-500 mt-0.5">المُبلَّغ عنه: <strong>${escapeHTML(rep.reported_name || rep.reported_id)}</strong> (${escapeHTML(rep.reported_id)})</p>
+                </div>
+                <span class="text-[10px] px-2 py-0.5 rounded-md font-semibold ${rep.status === 'pending' ? 'bg-amber-500/15 text-amber-500' : 'bg-emerald-500/15 text-emerald-500'}">
+                    ${rep.status === 'pending' ? 'معلق' : 'تمت المعالجة'}
+                </span>
+            </div>
+            ${rep.notes ? `<p class="text-xs text-zinc-600 dark:text-zinc-300 bg-zinc-50 dark:bg-elevated p-2 rounded-lg">${escapeHTML(rep.notes)}</p>` : ''}
+            <div class="bg-zinc-50 dark:bg-elevated rounded-xl p-2.5 space-y-1 max-h-32 overflow-y-auto">${transcriptHtml}</div>
+        `;
+
+        const btns = document.createElement('div');
+        btns.className = 'flex flex-wrap gap-2';
+        const banBtn = document.createElement('button');
+        banBtn.type = 'button';
+        banBtn.className = 'h-8 px-3 rounded-lg bg-rose-600 text-white text-xs font-semibold';
+        banBtn.textContent = 'حظر المُبلَّغ عنه';
+        banBtn.onclick = async () => {
+            await banUser(rep.reported_id, 'حظر بناءً على بلاغ: ' + rep.reason);
+            await resolveReport(rep.id);
+        };
+        const resBtn = document.createElement('button');
+        resBtn.type = 'button';
+        resBtn.className = 'h-8 px-3 rounded-lg bg-zinc-200 dark:bg-elevated text-xs font-semibold';
+        resBtn.textContent = 'إغلاق البلاغ';
+        resBtn.onclick = () => resolveReport(rep.id);
+
+        btns.appendChild(banBtn);
+        btns.appendChild(resBtn);
+        card.appendChild(btns);
+        container.appendChild(card);
+    });
+}
+
+async function resolveReport(repId) {
+    const r = adminStore.reports.find(x => x.id === repId);
+    if (r) r.status = 'resolved';
+    if (sb) await sb.from('aura_reports').update({ status: 'resolved' }).eq('id', repId);
+    else saveDemoStore();
+    renderAdminReports();
+    updateAdminCounts();
+}
+
+// ---- SAVED MEDIA AUDIT ----
+function setMediaFilter(flt) {
+    mediaFilter = flt;
+    const map = { all: 'media-flt-all', normal: 'media-flt-normal', view_once: 'media-flt-vo' };
+    Object.keys(map).forEach(k => {
+        const el = document.getElementById(map[k]);
+        if (!el) return;
+        el.className = k === flt
+            ? 'h-8 px-3 rounded-lg bg-brand text-white text-xs font-semibold'
+            : 'h-8 px-3 rounded-lg bg-white dark:bg-surface border border-zinc-200 dark:border-borderline text-xs font-semibold';
+    });
+    renderAdminMedia();
+}
+
+function renderAdminMedia() {
+    const grid = document.getElementById('admin-media-grid');
+    grid.innerHTML = '';
+    const items = adminStore.media.filter(m => {
+        if (mediaFilter === 'view_once') return !!m.view_once;
+        if (mediaFilter === 'normal') return !m.view_once;
+        return true;
+    });
+
+    if (items.length === 0) {
+        grid.innerHTML = '<div class="col-span-full p-6 text-center text-xs text-zinc-500 bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-2xl">لا توجد صور محفوظة ضمن هذا التصنيف</div>';
+        return;
+    }
+
+    items.forEach(m => {
+        const card = document.createElement('div');
+        card.className = 'bg-white dark:bg-surface border border-zinc-200 dark:border-borderline rounded-xl overflow-hidden flex flex-col';
+
+        const imgWrap = document.createElement('div');
+        imgWrap.className = 'relative bg-zinc-950 cursor-pointer';
+        const img = document.createElement('img');
+        img.src = m.thumb_data;
+        img.className = 'w-full h-36 object-cover';
+        imgWrap.onclick = () => openNormalImageViewer(m.thumb_data);
+        imgWrap.appendChild(img);
+
+        if (m.view_once) {
+            const vo = document.createElement('span');
+            vo.className = 'absolute top-2 right-2 px-1.5 py-0.5 rounded bg-amber-500 text-zinc-950 text-[9px] font-bold';
+            vo.textContent = 'مرة واحدة';
+            imgWrap.appendChild(vo);
+        }
+
+        const body = document.createElement('div');
+        body.className = 'p-2.5 space-y-2 text-[11px]';
+        const timeStr = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+        body.innerHTML = `
+            <div class="flex items-center justify-between gap-1">
+                <span class="font-semibold truncate">${escapeHTML(m.sender_name || m.sender_id)}</span>
+                <span class="text-[10px] text-zinc-400 shrink-0">${escapeHTML(getCountryLabel(m.sender_country || 'IQ'))}</span>
+            </div>
+            <p class="text-[10px] text-zinc-400 font-mono truncate">${escapeHTML(m.sender_id || '')} • ${timeStr}</p>
+        `;
+
+        const btnRow = document.createElement('div');
+        btnRow.className = 'grid grid-cols-2 gap-1.5';
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'h-7 rounded-lg bg-zinc-100 dark:bg-elevated text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-[11px] font-semibold transition';
+        delBtn.textContent = 'حذف';
+        delBtn.onclick = () => deleteMediaItem(m.id);
+
+        const banBtn = document.createElement('button');
+        banBtn.type = 'button';
+        banBtn.className = 'h-7 rounded-lg bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white text-[11px] font-semibold transition';
+        banBtn.textContent = 'حظر المرسل';
+        banBtn.onclick = () => banUser(m.sender_id, 'إرسال صورة مخالفة');
+
+        btnRow.appendChild(delBtn);
+        btnRow.appendChild(banBtn);
+        body.appendChild(btnRow);
+        card.appendChild(imgWrap);
+        card.appendChild(body);
+        grid.appendChild(card);
+    });
+}
+
+async function deleteMediaItem(mediaId) {
+    adminStore.media = adminStore.media.filter(m => m.id !== mediaId);
+    if (sb) await sb.from('aura_media_audit').delete().eq('id', mediaId);
+    else saveDemoStore();
+    renderAdminActiveTab();
+    showToast('تم حذف الصورة');
+}
+
+async function purgeOldMedia() {
+    adminStore.media = [];
+    if (sb) await sb.from('aura_media_audit').delete().neq('id', '');
+    else saveDemoStore();
+    renderAdminActiveTab();
+    showToast('تم تنظيف سجل الصور لتقليل استهلاك المساحة');
+}
+
+function copySqlSchema() {
+    navigator.clipboard.writeText(document.getElementById('sql-schema-block').textContent);
+    showToast('تم نسخ كود SQL');
+}
+
+// ============================================================
+// 13. DEMO WORLD & LOCAL MULTI-TAB BRIDGE
+// ============================================================
+function makeSampleThumb(label, bgHex) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160"><rect width="240" height="160" fill="${bgHex}"/><circle cx="120" cy="68" r="24" fill="#ffffff22"/><text x="120" y="122" fill="#e4e4e7" font-size="13" font-family="sans-serif" text-anchor="middle">${label}</text></svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+function seedDemoWorld() {
+    const saved = localStorage.getItem('aura_demo_store_v4');
+    if (saved) {
+        try { adminStore = JSON.parse(saved); return; } catch (e) {}
+    }
+    adminStore.users = {
+        'USR-A102': { id: 'USR-A102', nickname: 'نور الهدى', gender: 'female', country: 'IQ', ip_address: '185.12.44.10', ip_verified: true, status: 'chatting', device: 'Mobile', is_banned: false, report_count: 0, created_at: new Date().toISOString() },
+        'USR-B409': { id: 'USR-B409', nickname: 'مصطفى', gender: 'male', country: 'SA', ip_address: '94.98.112.5', ip_verified: true, status: 'chatting', device: 'Mobile', is_banned: false, report_count: 0, created_at: new Date().toISOString() },
+        'USR-C711': { id: 'USR-C711', nickname: 'زهراء', gender: 'female', country: 'EG', ip_address: '156.201.8.41', ip_verified: true, status: 'searching', device: 'Mobile', is_banned: false, report_count: 0, created_at: new Date().toISOString() },
+        'USR-D882': { id: 'USR-D882', nickname: 'كرار', gender: 'male', country: 'IQ', ip_address: '37.238.19.72', ip_verified: true, status: 'online', device: 'Desktop', is_banned: false, report_count: 1, created_at: new Date().toISOString() },
+        'USR-E301': { id: 'USR-E301', nickname: 'تبارك', gender: 'female', country: 'AE', ip_address: '86.96.22.14', ip_verified: true, status: 'offline', device: 'Mobile', is_banned: false, report_count: 0, created_at: new Date().toISOString() }
+    };
+    adminStore.rooms = {
+        'room_sim_101': {
+            id: 'room_sim_101',
+            u1: { id: 'USR-A102', nickname: 'نور الهدى', gender: 'female', country: 'IQ' },
+            u2: { id: 'USR-B409', nickname: 'مصطفى', gender: 'male', country: 'SA' },
+            startedAt: Date.now() - 180000,
+            isDemo: true,
+            messages: [
+                { id: 'sm1', sender: 'USR-B409', senderName: 'مصطفى', type: 'text', text: 'مرحباً من السعودية، شلونج؟', ts: Date.now() - 120000 },
+                { id: 'sm2', sender: 'USR-A102', senderName: 'نور الهدى', type: 'text', text: 'هلو الحمدلله بخير، تحية لأهل السعودية.', ts: Date.now() - 60000 }
+            ]
+        }
+    };
+    adminStore.reports = [
+        {
+            id: 'REP-DEMO1', room_id: 'room_old_1', reporter_id: 'USR-C711', reported_id: 'USR-D882', reported_name: 'كرار',
+            reason: 'إعلانات أو سبام', notes: 'يرسل روابط عشوائية',
+            transcript: [{ sender: 'كرار', text: 'اشتركوا بقناتي على الرابط...' }],
+            status: 'pending', created_at: new Date().toISOString()
+        }
+    ];
+    adminStore.media = [
+        {
+            id: 'img_demo_1', room_id: 'room_sim_101', sender_id: 'USR-B409', sender_name: 'مصطفى', sender_country: 'SA',
+            view_once: false, thumb_data: makeSampleThumb('صورة عادية محفوظة', '#1e293b'), created_at: new Date(Date.now() - 95000).toISOString()
+        },
+        {
+            id: 'img_demo_2', room_id: 'room_sim_101', sender_id: 'USR-A102', sender_name: 'نور الهدى', sender_country: 'IQ',
+            view_once: true, thumb_data: makeSampleThumb('صورة لمرة واحدة', '#31102f'), created_at: new Date(Date.now() - 40000).toISOString()
+        }
+    ];
+    saveDemoStore();
+}
+
+function saveDemoStore() {
+    try { localStorage.setItem('aura_demo_store_v4', JSON.stringify(adminStore)); } catch (e) {}
+}
+
+function loadLocalSettings() {
+    const s = localStorage.getItem('aura_settings_demo');
+    if (s) {
+        try { appSettings = { ...appSettings, ...JSON.parse(s) }; } catch (e) {}
+    }
+    applyGlobalSettingsUI();
+}
+
+function connectLocalPresence() {
+    const onlineCount = Object.values(adminStore.users).filter(u => u.status !== 'offline' && !u.is_banned).length;
+    document.getElementById('header-online-count').textContent = Math.max(1, onlineCount);
+
+    if (!localBus) return;
+    localBus.onmessage = (ev) => {
+        const d = ev.data;
+        if (!d) return;
+        if (d.type === 'searching' && isSearching && !isConnected && d.user.id !== myId) {
+            const me = { gender: myGender, target: targetGender, visibility: visibilityPref, country: myCountry, targetCountry: targetCountry };
+            if (isCompatibleMatch(me, d.user) && myId < d.user.id) {
+                const rid = `room_${myId}_${d.user.id}`;
+                localBus.postMessage({
+                    type: 'match_found',
+                    target: d.user.id,
+                    from: { id: myId, nickname: getEffectiveNickname(), gender: myGender, country: myCountry },
+                    roomId: rid
+                });
+                enterChatRoom(rid, [], d.user, false, false);
+            }
+        } else if (d.type === 'match_found' && d.target === myId && isSearching && !isConnected) {
+            enterChatRoom(d.roomId, [], d.from, false, false);
+        } else if (d.type === 'private_chat_invite' && d.payload?.target === myId) {
+            showPrivateInviteBanner(d.payload);
+        } else if (d.type === 'friend_request' && d.roomId === currentRoomId && d.payload?.sender !== myId) {
+            handleIncomingFriendRequest(d.payload);
+        } else if (d.type === 'friend_accept' && d.roomId === currentRoomId && d.payload?.sender !== myId) {
+            handleFriendAccepted(d.payload);
+        } else if (d.type === 'chat_msg' && d.roomId === currentRoomId && d.payload.sender !== myId) {
+            receiveMessage(d.payload);
+        } else if (d.type === 'admin_notice' && d.roomId === currentRoomId) {
+            receiveMessage({ id: 'adm_' + Date.now(), sender: 'ADMIN', senderName: 'إدارة المنصة', type: 'admin', text: d.text, ts: Date.now() });
+        } else if (d.type === 'partner_left' && d.roomId === currentRoomId && d.sender !== myId) {
+            handlePartnerDisconnected(d.reason);
+        } else if (d.type === 'settings_update') {
+            appSettings = { ...appSettings, ...d.payload };
+            applyGlobalSettingsUI();
+        } else if (d.type === 'admin_cmd') {
+            handleIncomingAdminCommand(d);
+        }
+    };
+}
+
+// ============================================================
+// 14. BILINGUAL SUPPORT (AR / EN)
+// ============================================================
+const translations = {
+    ar: {
+        online_word: 'متصل',
+        subtitle: 'محادثات فورية آمنة ومجهولة',
+        friends_btn: 'الأصدقاء',
+        accept_btn: 'دخول',
+        decline_btn: 'تجاهل',
+        add_friend_btn: 'إضافة صديق',
+        accept_friend: 'قبول',
+        decline_friend: 'رفض',
+        friends_modal_title: 'قائمة الأصدقاء',
+        friends_modal_desc: 'تواصل مباشرة مع أصدقائك المضافين في أي وقت',
+        my_friend_code_lbl: 'كود الصداقة الخاص بك',
+        copy_code_btn: 'نسخ الكود',
+        add_by_code_btn: 'إضافة',
+        lobby_eyebrow: 'دردشة عشوائية بخصوصية عالية',
+        hero_title: 'ابدأ محادثة جديدة الآن',
+        hero_desc: 'حدد تفضيلاتك وسيتم ربطك فوراً بشخص متاح.',
+        nick_label: 'الاسم المستعار (اختياري)',
+        who_are_you: 'الجنس <span class="text-rose-500">*</span>',
+        select_gender_err: 'يرجى تحديد الجنس',
+        male: 'ولد / شاب',
+        female: 'بنت / فتاة',
+        my_country_lbl: 'دولتك',
+        target_country_lbl: 'الدولة التي تريد مراسلتها',
+        looking_for_label: 'أريد التحدث مع',
+        all: 'الجميع',
+        females_only: 'بنات فقط',
+        males_only: 'شباب فقط',
+        visibility_label: 'من يستطيع إيجادك؟',
+        vis_all: 'الجميع',
+        vis_females: 'البنات فقط',
+        vis_males: 'الشباب فقط',
+        interests_label: 'اهتمامات مشتركة (اختياري)',
+        interests_hint: 'حد أقصى 5',
+        start_btn: 'بدء البحث عن محادثة',
+        safety_note: 'المحادثات تخضع للرقابة الأمنية عند الإبلاغ لضمان بيئة محترمة للجميع.',
+        searching_title: 'جاري البحث عن شريك متاح...',
+        cancel_btn: 'إلغاء وتغيير الفلاتر',
+        report_btn: 'إبلاغ',
+        next_btn: 'التالي',
+        partner_typing: 'يكتب الآن...',
+        replying_to: 'رد على: ',
+        reply_action: 'رد على الرسالة',
+        close_action: 'إغلاق',
+        send_img_title: 'إرسال صورة',
+        view_once_title: 'صورة لمرة واحدة (View Once)',
+        view_once_desc: 'تختفي بعد 5 ثوانٍ من فتحها لدى المستلم',
+        img_compressed: 'تم ضغط الصورة للسرعة وتقليل الاستهلاك',
+        confirm_send_img: 'إرسال الآن',
+        report_title: 'الإبلاغ عن مخالفة',
+        report_desc: 'سيتم إرسال نسخة من آخر الرسائل للإدارة لمراجعة البلاغ واتخاذ الإجراء فوراً.',
+        report_reason_lbl: 'سبب البلاغ',
+        submit_report: 'إرسال البلاغ وإنهاء المحادثة',
+        banned_title: 'تم تقييد الوصول',
+        maint_title: 'المنصة في وضع الصيانة'
+    },
+    en: {
+        online_word: 'Online',
+        subtitle: 'Secure Instant Anonymous Chat',
+        friends_btn: 'Friends',
+        accept_btn: 'Join',
+        decline_btn: 'Ignore',
+        add_friend_btn: 'Add Friend',
+        accept_friend: 'Accept',
+        decline_friend: 'Decline',
+        friends_modal_title: 'Friends List',
+        friends_modal_desc: 'Message your saved friends anytime in a private room',
+        my_friend_code_lbl: 'Your Friend Code',
+        copy_code_btn: 'Copy Code',
+        add_by_code_btn: 'Add',
+        lobby_eyebrow: 'Private & Fast Matching',
+        hero_title: 'Start a New Conversation',
+        hero_desc: 'Pick your preferences to connect immediately.',
+        nick_label: 'Nickname (Optional)',
+        who_are_you: 'Your Gender <span class="text-rose-500">*</span>',
+        select_gender_err: 'Please select your gender',
+        male: 'Guy',
+        female: 'Girl',
+        my_country_lbl: 'Your Country',
+        target_country_lbl: 'Preferred Country',
+        looking_for_label: 'Talk to',
+        all: 'Everyone',
+        females_only: 'Girls Only',
+        males_only: 'Guys Only',
+        visibility_label: 'Who can find you?',
+        vis_all: 'Everyone',
+        vis_females: 'Girls Only',
+        vis_males: 'Guys Only',
+        interests_label: 'Interests (Optional)',
+        interests_hint: 'Max 5',
+        start_btn: 'Find a Match',
+        safety_note: 'Chats may be reviewed upon report to keep the community safe.',
+        searching_title: 'Looking for a match...',
+        cancel_btn: 'Cancel & Change Filters',
+        report_btn: 'Report',
+        next_btn: 'Next',
+        partner_typing: 'Typing...',
+        replying_to: 'Replying to: ',
+        reply_action: 'Reply',
+        close_action: 'Close',
+        send_img_title: 'Send Image',
+        view_once_title: 'View Once',
+        view_once_desc: 'Disappears 5 seconds after opening',
+        img_compressed: 'Compressed for speed & zero cost',
+        confirm_send_img: 'Send Now',
+        report_title: 'Report User',
+        report_desc: 'Recent messages will be shared with moderation for review.',
+        report_reason_lbl: 'Reason',
+        submit_report: 'Submit Report & Leave',
+        banned_title: 'Access Restricted',
+        maint_title: 'Maintenance Mode'
+    }
+};
+
+function toggleLanguage() {
+    currentLang = currentLang === 'ar' ? 'en' : 'ar';
+    localStorage.setItem('aura_lang', currentLang);
+    applyLanguage(currentLang);
+}
+
+function applyLanguage(lang) {
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.lang = lang;
+    document.getElementById('lang-label').textContent = lang === 'ar' ? 'EN' : 'عربي';
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (translations[lang][key]) el.innerHTML = translations[lang][key];
+    });
+    document.getElementById('msg-input').placeholder = lang === 'ar' ? 'اكتب رسالتك...' : 'Type a message...';
+    populateCountryDropdowns();
+    updateAddFriendButtonState();
+}
+</script>
+</body>
+</html>
